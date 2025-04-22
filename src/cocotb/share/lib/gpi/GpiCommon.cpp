@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <map>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -397,6 +398,43 @@ gpi_sim_hdl gpi_get_handle_by_index(gpi_sim_hdl base, int32_t index) {
     }
 }
 
+namespace {
+
+class GpiPackageIterator final : public GpiIterator {
+  public:
+    GpiPackageIterator() : GpiIterator(nullptr, nullptr) { advance(); }
+
+    bool has_iterator() const { return m_iterator != nullptr; }
+
+    Status next_handle(std::string &name, GpiObjHdl **hdl,
+                       void **raw_hdl) override {
+        while (m_iterator) {
+            auto status = m_iterator->next_handle(name, hdl, raw_hdl);
+            if (status != END) return status;
+            advance();
+        }
+        return END;
+    }
+
+  private:
+    void advance() {
+        m_iterator.reset();
+        while (m_next_impl < registered_impls.size()) {
+            auto *impl = registered_impls[m_next_impl++];
+            m_iterator.reset(impl->iterate_handle(nullptr, GPI_PACKAGE_SCOPES));
+            if (m_iterator) {
+                m_impl = m_iterator->m_impl;
+                return;
+            }
+        }
+    }
+
+    std::size_t m_next_impl = 0;
+    std::unique_ptr<GpiIterator> m_iterator;
+};
+
+}  // namespace
+
 gpi_iterator_hdl gpi_iterate(gpi_sim_hdl obj_hdl, gpi_iterator_sel type) {
     if (type == GPI_PACKAGE_SCOPES || type == GPI_ROOTS) {
         if (obj_hdl != NULL) {
@@ -404,14 +442,15 @@ gpi_iterator_hdl gpi_iterate(gpi_sim_hdl obj_hdl, gpi_iterator_sel type) {
             return NULL;
         }
 
-        vector<GpiImplInterface *>::iterator implIter;
+        if (type == GPI_PACKAGE_SCOPES) {
+            LOG_DEBUG("Looking for packages over %zu implementations",
+                      registered_impls.size());
+            auto iter = std::make_unique<GpiPackageIterator>();
+            return iter->has_iterator() ? iter.release() : nullptr;
+        }
 
-        LOG_DEBUG("Looking for packages over %d implementations",
-                  registered_impls.size());
-
-        for (implIter = registered_impls.begin();
-             implIter != registered_impls.end(); implIter++) {
-            GpiIterator *iter = (*implIter)->iterate_handle(NULL, type);
+        for (auto *impl : registered_impls) {
+            GpiIterator *iter = impl->iterate_handle(NULL, type);
             if (iter != NULL) return iter;
         }
         return NULL;
