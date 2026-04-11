@@ -116,5 +116,6 @@ class cpp_clock:
 def clock_create(hdl: sim_obj) -> cpp_clock: ...
 def initialize_logger(
     log_func: Callable[[Logger, int, str, int, str, str], None],
+    log_level_enabled_func: Callable[[Logger, int], bool],
     get_logger: Callable[[str], Logger],
 ) -> None: ...
