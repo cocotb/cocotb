@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import random
 import re
+from asyncio import CancelledError
 from typing import Any
 
 import pytest
@@ -91,14 +92,13 @@ async def test_lock_repr(dut):
 
     async def task():
         async with lock:
-            await Timer(1, "ns")
+            await Timer(2, "step")
 
-    for _ in range(3):
-        cocotb.start_soon(task())
+    tasks = [cocotb.start_soon(task()) for _ in range(3)]
 
     assert not lock.locked()
 
-    await NullTrigger()
+    await Timer(1, "step")
 
     assert re.match(r"<Lock for my_lock \[2 waiting\] at \w+>", repr(lock))
 
@@ -110,7 +110,12 @@ async def test_lock_repr(dut):
         r"<<Lock for my_lock \[2 waiting\] at \w+>\.acquire\(\) at \w+>", repr(l)
     )
 
+    tasks[-1].cancel()
+    await tasks[-1].complete
+    assert re.match(r"<Lock for my_lock \[1 waiting\] at \w+>", repr(lock))
+
     await l
+    lock.release()
 
 
 @cocotb.test()
@@ -185,6 +190,88 @@ async def test_Lock_fair_scheduling(_) -> None:
         )
         # So we don't depend upon the relative scheduling order of the waiter Timers and the above Timer.
         await ReadOnly()
+
+
+@cocotb.test
+@cocotb.parametrize(reuse_trigger=[True, False])
+async def test_Lock_retry_keeps_place_in_line(_, reuse_trigger: bool) -> None:
+    """The same waiter keeps its place even when another Task created the first trigger."""
+    lock = Lock()
+    first = lock.acquire()
+
+    async def retrier() -> None:
+        trigger = first
+        for _ in range(2):
+            with pytest.raises(CancelledError):
+                await trigger
+            retrier_task._uncancel()
+            if not reuse_trigger:
+                trigger = lock.acquire()
+        await trigger
+
+    await lock.acquire()
+    retrier_task = cocotb.start_soon(retrier())
+    await Timer(1, "step")
+    other = cocotb.start_soon(lock.acquire())
+    await Timer(1, "step")
+    for _ in range(2):
+        retrier_task.cancel()
+        await Timer(1, "step")
+
+    lock.release()
+    await Timer(1, "step")
+    assert retrier_task.done()
+    assert not other.done()
+
+    lock.release()
+    await other
+    lock.release()
+
+
+@cocotb.test
+@cocotb.parametrize(reuse_trigger=[True, False])
+async def test_Lock_distinct_waiters_do_not_share_place(_, reuse_trigger: bool) -> None:
+    """Waiters have separate places even when one Task creates all the triggers."""
+    lock = Lock()
+    await lock.acquire()
+
+    trigger = lock.acquire()
+    first = cocotb.start_soon(trigger)
+    await Timer(1, "step")
+    second = cocotb.start_soon(lock.acquire())
+    await Timer(1, "step")
+    first.cancel()
+    await first.complete
+
+    # The new waiter must queue behind the second waiter.
+    third = cocotb.start_soon(trigger if reuse_trigger else lock.acquire())
+    await Timer(1, "step")
+    lock.release()
+    await Timer(1, "step")
+    assert second.done()
+    assert not third.done()
+
+    lock.release()
+    await third
+    lock.release()
+
+
+@cocotb.test
+async def test_Lock_forgets_finished_waiters(_) -> None:
+    """Finished waiters must not accumulate while the lock is held."""
+    lock = Lock()
+    await lock.acquire()
+
+    for _ in range(5):
+        waiter = cocotb.start_soon(lock.acquire())
+        await Timer(1, "step")
+        waiter.cancel()
+        await waiter.complete
+
+    # The last waiter may remain until the next cancellation or release.
+    assert len(lock._pending_primed) <= 1
+    lock.release()
+    assert not lock.locked()
 
 
 @cocotb.test(expect_error=RuntimeError)

@@ -1,0 +1,1 @@
+A :class:`~cocotb.task.Task` that stops waiting for a :class:`~cocotb.triggers.Lock` now keeps its place in line if the same Task resumes waiting before its turn.
