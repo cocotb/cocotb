@@ -9,7 +9,7 @@ else ifeq ($(TOPLEVEL_LANG),vhdl)
   VHDL_SOURCES = $(shell pwd)/bus_master.vhdl
 endif
 
-COCOTB_TEST_MODULES = test_tri_state_bus
+COCOTB_TEST_MODULES = tri_state_bus_tests
 COCOTB_TOPLEVEL = bus_master
 
 ifeq ($(SIM),verilator)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+import pytest
 from cocotb_tools.runner import get_runner
 
 LANGUAGE = os.getenv("TOPLEVEL_LANG", "verilog").lower().strip()
@@ -12,6 +13,9 @@ LANGUAGE = os.getenv("TOPLEVEL_LANG", "verilog").lower().strip()
 
 def test_tri_state_bus_runner():
     sim = os.getenv("SIM", "icarus")
+
+    if sim == "verilator":
+        pytest.skip("Verilator is a two-state simulator and cannot represent high impedance")
 
     proj_path = Path(__file__).resolve().parent
 
