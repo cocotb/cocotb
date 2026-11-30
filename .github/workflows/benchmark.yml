@@ -75,7 +75,7 @@ jobs:
     - name: Generate a token to access cocotb/cocotb-benchmark-results
       if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
       id: generate_token
-      uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510  # v3.3.0
+      uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
       with:
         client-id: ${{ secrets.COCOTB_CI_REPOACCESS_APP_ID }}
         private-key: ${{ secrets.COCOTB_CI_REPOACCESS_APP_PRIVATE_KEY }}
