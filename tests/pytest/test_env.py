@@ -399,6 +399,8 @@ def test_env_cocotb_resolve_preview() -> None:
     for inp in "UXZW-":
         with pytest.raises(ValueError):
             Logic(inp).resolve("weak")
+        with pytest.raises(ValueError):
+            LogicArray(f"01{inp}1").resolve("weak")
 
     for inp, exp in zip("01LH", "0101"):
         assert Logic(inp).resolve("weak") == Logic(exp)
@@ -406,6 +408,14 @@ def test_env_cocotb_resolve_preview() -> None:
     assert LogicArray("01LH").resolve("weak") == LogicArray("0101")
     with pytest.raises(ValueError):
         LogicArray("01U").resolve("weak")
+
+    for inp in "LHUXZW-":
+        with pytest.raises(ValueError):
+            Logic(inp).resolve("error")
+        with pytest.raises(ValueError):
+            LogicArray(f"01{inp}1").resolve("error")
+
+    assert LogicArray("0101").resolve("error") == LogicArray("0101")
 
     disable(Feature.STRICT_RESOLVE)
 
