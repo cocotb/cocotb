@@ -1,1 +1,0 @@
-Fixed :func:`.LogicArray.resolve` with the :data:`strict_resolve <cocotb_previews.Feature.STRICT_RESOLVE>` preview always raising a :exc:`ValueError` with no message for the ``"error"`` resolver. It now raises, with a message, only if the result is not all ``0`` and ``1``.
