@@ -252,7 +252,16 @@ Forcing and freezing signals
 
 In addition to regular value assignments (deposits), signals can be forced
 to a predetermined value or frozen at their current value. To achieve this,
-the various actions described in :ref:`assignment-methods` can be used.
+A value written from cocotb with ``dut.some_signal.value = <value>`` is :term:`deposited` on to the signal;
+it is **not** an additional driver on the signal.
+This means that:
+
+* A deposit does not take part in the resolution of a signal that the RTL drives.
+* A deposited value stays until the signal is assigned again, e.g. another cocotb deposit or RTL driving the signal.
+
+cocotb also supports other value depositing actions:
+:class:`.Force`, :class:`.Freeze`, and :class:`.Release`,
+which are described in detail in :ref:`assignment-methods`.
 
 .. autolink-preface:: from cocotb.handle import Deposit, Force, Freeze, Release
 .. code-block:: python
@@ -273,6 +282,54 @@ the various actions described in :ref:`assignment-methods` can be used.
 .. warning::
 
     Not all simulators support these features; refer to the :ref:`simulator-support` section for details or to `issues with label "upstream" <https://github.com/cocotb/cocotb/issues?q=is%3Aissue+-label%3Astatus%3Aduplicate+label%3Aupstream>`_
+
+
+.. _writing_tbs_deposits:
+
+Tri-state buses
+---------------
+
+A value written from cocotb with ``dut.some_signal.value = <value>`` is :term:`deposited <deposit>` on to the signal;
+it is **not** an additional driver on the signal.
+This means that:
+
+* A deposit does not take part in the resolution of a signal that the RTL drives.
+* A deposited value stays until the signal is assigned again, e.g. another cocotb deposit or RTL driving the signal.
+
+cocotb also supports other value depositing actions:
+:class:`.Force`, :class:`.Freeze`, and :class:`.Release`,
+which are described in detail in :ref:`assignment-methods`.
+
+One use case of the :class:`!Force`, :class:`!Freeze`, and :class:`!Release` deposits is in dealing with tri-state buses.
+Because cocotb :term:`!deposits` do not partake in multi-driven signal resolution,
+:term:`!forcing` a high-impedance bus to ``0`` or ``1`` is required to prevent the RTL from simply overwriting the deposited value back to ``Z``.
+
+The example below drives an 8-bit tri-state bus from the DUT while ``drive_en`` is high and drives high-impedance when ``drive_en`` is low.
+It is written in Verilog and in VHDL; Verilator is skipped because it is a two-state simulator and cannot represent the high impedance of the bus.
+
+.. dropdown:: :file:`bus_master.sv`
+   :icon: file
+
+   .. literalinclude:: ../../examples/tri_state_bus/bus_master.sv
+      :language: systemverilog
+
+.. dropdown:: :file:`bus_master.vhdl`
+   :icon: file
+
+   .. literalinclude:: ../../examples/tri_state_bus/bus_master.vhdl
+      :language: vhdl
+
+.. dropdown:: :file:`tri_state_bus_tests.py`
+   :icon: file
+
+   .. literalinclude:: ../../examples/tri_state_bus/tri_state_bus_tests.py
+      :language: python
+
+.. dropdown:: :file:`test_tri_state_bus.py`
+   :icon: file
+
+   .. literalinclude:: ../../examples/tri_state_bus/test_tri_state_bus.py
+      :language: python
 
 
 .. _writing_tbs_accessing_underscore_identifiers:
