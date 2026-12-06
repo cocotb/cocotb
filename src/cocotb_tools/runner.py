@@ -226,6 +226,7 @@ class Runner(ABC):
             else get_abs_path("sim_build")
         )
         self.parameters: Mapping[str, object] = {}
+        self._wave_file: Path | None = None
 
         self.log = logging.getLogger(type(self).__qualname__)
         self.log.setLevel(logging.INFO)
@@ -374,6 +375,7 @@ class Runner(ABC):
         verbose: bool = False,
         timescale: tuple[str, str] | None = None,
         waves: bool = False,
+        wave_file: PathLike | None = None,
         log_file: PathLike | None = None,
     ) -> None:
         """Build the HDL sources.
@@ -435,6 +437,7 @@ class Runner(ABC):
             verbose: Enable verbose messages.
             timescale: Tuple containing time unit and time precision for simulation.
             waves: Record signal traces. Overridden by the :envvar:`WAVES` environment variable.
+            wave_file: File to write signal traces to. Format is inferred from the file extension where supported.
             log_file: File to write the build log to.
 
         .. deprecated:: 2.0
@@ -493,6 +496,7 @@ class Runner(ABC):
         self.timescale: tuple[str, str] | None = timescale
         self.log_file: PathLike | None = log_file
         self.waves = _env.get_bool("WAVES", waves)
+        self._wave_file = Path(wave_file) if wave_file is not None else None
 
         self._set_env_build()
 
@@ -529,6 +533,7 @@ class Runner(ABC):
         plusargs: Sequence[str] = [],
         extra_env: Mapping[str, str] = {},
         waves: bool = False,
+        wave_file: PathLike | None = None,
         gui: bool = False,
         parameters: Mapping[str, object] | None = None,
         build_dir: PathLike | None = None,
@@ -560,6 +565,7 @@ class Runner(ABC):
             plusargs: 'plusargs' to set for the simulator.
             extra_env: Extra environment variables to set.
             waves: Record signal traces. Overridden by the :envvar:`WAVES` environment variable.
+            wave_file: File to write signal traces to. Format is inferred from the file extension where supported.
             gui: Run with simulator GUI. Overridden by the :envvar:`GUI` environment variable.
             parameters: Verilog parameters or VHDL generics.
                 String values are not quoted or escaped automatically, but taken literally to allow for manual formatting.
@@ -665,6 +671,8 @@ class Runner(ABC):
 
         self.log_file = log_file
         self.waves = _env.get_bool("WAVES", waves)
+        if wave_file is not None:
+            self._wave_file = Path(wave_file)
         self.gui = _env.get_bool("GUI", gui)
         self.timescale = timescale
 
@@ -1001,6 +1009,8 @@ class Icarus(Runner):
         return True
 
     def _waves_file(self) -> str | None:
+        if self._wave_file is not None:
+            return str(self._wave_file)
         return f"{self.sim_hdl_toplevel}.fst"
 
     def _create_cmd_file(self) -> None:
@@ -1100,7 +1110,20 @@ class Icarus(Runner):
 
         plusargs = self.plusargs
         if self.waves or self.gui:
-            plusargs += ["-fst"]
+            waves_file = self._waves_file()
+            assert waves_file is not None
+            ext = Path(waves_file).suffix.lower()
+            if ext == ".fst":
+                plusargs += ["-fst"]
+            elif ext == ".vcd":
+                pass
+            else:
+                raise ValueError(
+                    f"Unsupported wave file extension '{ext}' for Icarus. "
+                    "Supported extensions: .fst, .vcd"
+                )
+            if self._wave_file is not None:
+                plusargs += [f"+dumpfile_path={waves_file}"]
         else:
             # Disable waveform output
             plusargs += ["-none"]
@@ -1325,6 +1348,8 @@ class QuestaQIS(Runner):
 
     @property
     def wave_file(self) -> Path:
+        if self._wave_file is not None:
+            return self.test_dir / self._wave_file
         return self.test_dir / "qwave.db"
 
     @property
@@ -1508,6 +1533,8 @@ class Ghdl(Runner):
         return True
 
     def _waves_file(self) -> str | None:
+        if self._wave_file is not None:
+            return str(self._wave_file)
         return f"{self.sim_hdl_toplevel}.ghw"
 
     def _get_include_options(self, includes: Sequence[PathLike]) -> _Command:
@@ -1657,6 +1684,8 @@ class Nvc(Runner):
         return True
 
     def _waves_file(self) -> str | None:
+        if self._wave_file is not None:
+            return str(self._wave_file)
         return f"{self.sim_hdl_toplevel}.fst"
 
     def _build_command(self) -> list[_Command]:
@@ -1978,7 +2007,25 @@ class Verilator(Runner):
         return True
 
     def _waves_file(self) -> str | None:
+        if self._wave_file is not None:
+            return str(self._wave_file)
         return "dump.vcd"
+
+    def _trace_args(self) -> list[str]:
+        if not self.waves:
+            return []
+        ext = self._wave_file.suffix.lower() if self._wave_file is not None else ".vcd"
+        if ext == ".vcd":
+            return ["--trace"]
+        elif ext == ".fst":
+            return ["--trace-fst"]
+        elif ext == ".saif":
+            return ["--trace-saif"]
+        else:
+            raise ValueError(
+                f"Unsupported wave file extension '{ext}' for Verilator. "
+                "Supported extensions: .vcd, .fst, .saif"
+            )
 
     def _simulator_in_path_build_only(self) -> None:
         executable = shutil.which("verilator")
@@ -2043,7 +2090,7 @@ class Verilator(Runner):
                 "-LDFLAGS",
                 f"-Wl,-rpath,{cocotb_tools.config.libs_dir} -L{cocotb_tools.config.libs_dir} -lcocotb_bootstrap -rdynamic",
             ]
-            + (["--trace"] if self.waves else [])
+            + self._trace_args()
             + [arg.value for arg in self._build_args]
             + (
                 ["--timescale", "{}/{}".format(*self.timescale)]
@@ -2080,7 +2127,16 @@ class Verilator(Runner):
         return [
             self._get_sim_cmd_prefix()
             + [str(out_file)]
-            + (["--trace"] if self.waves or self.gui else [])
+            + (
+                ["--trace"]
+                + (
+                    ["--trace-file", str(self._wave_file)]
+                    if self._wave_file is not None
+                    else []
+                )
+                if self.waves or self.gui
+                else []
+            )
             + self.test_args
             + self.plusargs
             + self._get_sim_cmd_suffix(),
@@ -2406,6 +2462,8 @@ class Dsim(Runner):
         return True
 
     def _waves_file(self) -> str | None:
+        if self._wave_file is not None:
+            return str(self._wave_file)
         return "file.vcd"
 
     def _test_command(self) -> list[_Command]:
