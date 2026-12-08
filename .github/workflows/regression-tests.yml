@@ -115,6 +115,12 @@ jobs:
       uses: ktbarrett/setup-verilator@16f13f69df81c521346de67b5d05d4c3590c0dbd  # v0.1.2
       with:
         version: ${{matrix.sim-version}}
+    - name: Set up lz4 for Verilator FST (MacOS)
+      if: startsWith(matrix.os, 'macos') && matrix.sim == 'verilator'
+      run: |
+        brew install lz4
+        echo "CPATH=$(brew --prefix lz4)/include${CPATH:+:$CPATH}" >> "$GITHUB_ENV"
+        echo "LIBRARY_PATH=$(brew --prefix lz4)/lib${LIBRARY_PATH:+:$LIBRARY_PATH}" >> "$GITHUB_ENV"
 
       # Install Python
     - name: Set up Python ${{matrix.python-version}} (setup-python)
