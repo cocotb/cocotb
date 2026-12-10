@@ -298,7 +298,6 @@ GpiObjHdl *VpiImpl::create_gpi_obj_from_handle(vpiHandle new_hdl,
                                                const std::string &name,
                                                const std::string &fq_name,
                                                bool owns_handle,
-                                               const std::string &pseudo_path,
                                                gpi_objtype packed_kind_hint) {
     int32_t type;
     GpiObjHdl *new_obj = NULL;
@@ -327,25 +326,16 @@ GpiObjHdl *VpiImpl::create_gpi_obj_from_handle(vpiHandle new_hdl,
                 "VPI: Creating pseudo-region %s for an interface array port",
                 fq_name.c_str());
 
-            std::string concrete_path;
-            if (const char *full_name = vpi_get_str(vpiFullName, actual_hdl)) {
-                concrete_path = full_name;
-            }
-            if (concrete_path.empty() && pseudo_path != fq_name) {
-                concrete_path = pseudo_path;
-            }
             int left, right;
             VpiObjHdl *arr_obj;
             if (get_range_from_io_decl(name, new_hdl, left, right)) {
-                arr_obj =
-                    new VpiObjHdl(this, actual_hdl, left, right, concrete_path);
+                arr_obj = new VpiObjHdl(this, actual_hdl, left, right);
             } else {
                 LOG_ERROR(
                     "VPI: Could not determine declared range of interface "
                     "array port %s from its IO declaration",
                     fq_name.c_str());
-                arr_obj = new VpiObjHdl(this, actual_hdl, GPI_GENARRAY, true,
-                                        concrete_path);
+                arr_obj = new VpiObjHdl(this, actual_hdl, GPI_GENARRAY, true);
             }
             arr_obj->initialise(name, fq_name);
             if (owns_handle) vpi_free_object(new_hdl);
@@ -370,17 +360,6 @@ GpiObjHdl *VpiImpl::create_gpi_obj_from_handle(vpiHandle new_hdl,
         owns_handle = true;
         new_hdl = actual_hdl;
         type = vpi_get(vpiType, new_hdl);
-    }
-
-    std::string concrete_path;
-    if (owns_handle) {
-        // Also covers simulators that resolve references during lookup and
-        // native children reached through a referenced interface.
-        if (const char *full_name = vpi_get_str(vpiFullName, new_hdl)) {
-            if (fq_name != full_name) concrete_path = full_name;
-        }
-    } else if (pseudo_path != fq_name) {
-        concrete_path = pseudo_path;
     }
 
     /* What sort of instance is this ?*/
@@ -454,7 +433,7 @@ GpiObjHdl *VpiImpl::create_gpi_obj_from_handle(vpiHandle new_hdl,
                 gpi_type = packed_type_to_gpi_objtype(type, new_hdl);
             }
             new_obj = new VpiSignalObjHdl(this, new_hdl, gpi_type, false,
-                                          owns_handle, concrete_path);
+                                          owns_handle);
             break;
         }
         case vpiParameter:
@@ -462,7 +441,7 @@ GpiObjHdl *VpiImpl::create_gpi_obj_from_handle(vpiHandle new_hdl,
             auto const_type = vpi_get(vpiConstType, new_hdl);
             new_obj = new VpiSignalObjHdl(this, new_hdl,
                                           const_type_to_gpi_objtype(const_type),
-                                          true, owns_handle, concrete_path);
+                                          true, owns_handle);
             break;
         }
         case vpiRegArray:
@@ -474,7 +453,7 @@ GpiObjHdl *VpiImpl::create_gpi_obj_from_handle(vpiHandle new_hdl,
             const auto num_elements = vpi_get(vpiSize, new_hdl);
             new_obj = new VpiArrayObjHdl(
                 this, new_hdl, to_gpi_objtype(type, num_elements, is_vector),
-                owns_handle, concrete_path);
+                owns_handle);
             break;
         }
         case vpiStructVar:
@@ -492,11 +471,11 @@ GpiObjHdl *VpiImpl::create_gpi_obj_from_handle(vpiHandle new_hdl,
                 LOG_DEBUG("VPI: Found packed %s as %d",
                           vpi_get_str(vpiType, new_hdl), gpi_type);
                 new_obj = new VpiSignalObjHdl(this, new_hdl, gpi_type, false,
-                                              owns_handle, concrete_path);
+                                              owns_handle);
                 break;
             }
-            new_obj = new VpiObjHdl(this, new_hdl, to_gpi_objtype(type),
-                                    owns_handle, concrete_path);
+            new_obj =
+                new VpiObjHdl(this, new_hdl, to_gpi_objtype(type), owns_handle);
             break;
         }
         case vpiModule:
@@ -508,10 +487,9 @@ GpiObjHdl *VpiImpl::create_gpi_obj_from_handle(vpiHandle new_hdl,
         case vpiGenScope:
         case vpiGenScopeArray: {
             // Hierarchy pseudo-regions explicitly borrow their parent's handle.
-            new_obj =
-                new VpiObjHdl(this, new_hdl,
-                              owns_handle ? to_gpi_objtype(type) : GPI_GENARRAY,
-                              owns_handle, concrete_path);
+            new_obj = new VpiObjHdl(
+                this, new_hdl,
+                owns_handle ? to_gpi_objtype(type) : GPI_GENARRAY, owns_handle);
             break;
         }
         default:
@@ -541,11 +519,36 @@ GpiObjHdl *VpiImpl::create_gpi_obj_from_handle(vpiHandle new_hdl,
     return new_obj;
 }
 
+std::string VpiImpl::get_actual_path(GpiObjHdl *obj_hdl) {
+    // A handle from another implementation is not a VPI handle. A package's
+    // full name has a "::" suffix that vpiFullName may not have.
+    if (!obj_hdl->is_this_impl(this) || obj_hdl->get_type() == GPI_PACKAGE) {
+        return obj_hdl->get_fullname();
+    }
+
+    vpiHandle hdl = obj_hdl->get_handle<vpiHandle>();
+    const char *c_path = vpi_get_str(vpiFullName, hdl);
+    if (c_path == NULL) return obj_hdl->get_fullname();
+    std::string path = c_path;
+    if (obj_hdl->owns_handle()) return path;
+
+    // Pseudo-regions and partial array indices borrow the handle of the object
+    // that contains them. Add their part of the name to that object's path.
+    const std::string &name = obj_hdl->get_name();
+    if (obj_hdl->get_type() == GPI_GENARRAY) return path + "." + name;
+
+    // The name is the array's name followed by the pseudo-indices.
+    const char *c_name = vpi_get_str(vpiName, hdl);
+    const size_t len = c_name ? strlen(c_name) : 0;
+    if (c_name == NULL || name.compare(0, len, c_name) != 0) {
+        return obj_hdl->get_fullname();
+    }
+    return path + name.substr(len);
+}
+
 GpiObjHdl *VpiImpl::get_actual(GpiObjHdl *obj_hdl) {
-    auto *vpi_obj = dynamic_cast<VpiObj *>(obj_hdl);
-    if (vpi_obj == nullptr) return NULL;
-    const auto &path = vpi_obj->get_concrete_path();
-    if (path.empty()) return NULL;
+    const std::string path = get_actual_path(obj_hdl);
+    if (path == obj_hdl->get_fullname()) return NULL;
 
     // Pseudo-regions and partial array indices have no native handle of their
     // own. Recreate the same view in the actual object's namespace.
@@ -597,13 +600,9 @@ GpiObjHdl *VpiImpl::get_child_by_name(const std::string &name,
     const vpiHandle parent_hdl = parent->get_handle<vpiHandle>();
     std::string fq_name =
         parent->get_fullname() + get_type_delimiter(parent) + name;
-    // Name lookup can cross into VPI from another implementation.
-    auto *vpi_parent = dynamic_cast<VpiObj *>(parent);
-    const std::string &parent_path =
-        vpi_parent && !vpi_parent->get_concrete_path().empty()
-            ? vpi_parent->get_concrete_path()
-            : parent->get_fullname();
-    std::string lookup_name = parent_path + get_type_delimiter(parent) + name;
+    // The simulator may not resolve paths through an interface reference.
+    std::string lookup_name =
+        get_actual_path(parent) + get_type_delimiter(parent) + name;
 
     vpiHandle new_hdl =
         vpi_handle_by_name(const_cast<char *>(lookup_name.c_str()), NULL);
@@ -746,8 +745,8 @@ GpiObjHdl *VpiImpl::get_child_by_name(const std::string &name,
         }
     }
 
-    GpiObjHdl *new_obj = create_gpi_obj_from_handle(new_hdl, name, fq_name,
-                                                    owns_handle, lookup_name);
+    GpiObjHdl *new_obj =
+        create_gpi_obj_from_handle(new_hdl, name, fq_name, owns_handle);
     if (new_obj == NULL) {
         if (owns_handle) vpi_free_object(new_hdl);
         LOG_DEBUG("Unable to create object '%s'", fq_name.c_str());
@@ -765,11 +764,6 @@ GpiObjHdl *VpiImpl::get_child_by_index(int32_t index, GpiObjHdl *parent) {
                     // string form ('['+'-'10+']'+'\0')
 
     gpi_objtype obj_type = parent->get_type();
-    auto *vpi_parent = dynamic_cast<VpiObj *>(parent);
-    const std::string &parent_path =
-        vpi_parent && !vpi_parent->get_concrete_path().empty()
-            ? vpi_parent->get_concrete_path()
-            : parent->get_fullname();
 
     if (obj_type == GPI_GENARRAY) {
         snprintf(buff, 14, "[%d]", index);
@@ -782,7 +776,8 @@ GpiObjHdl *VpiImpl::get_child_by_index(int32_t index, GpiObjHdl *parent) {
         // pseudo-regions can be reached through a referenced interface.
         bool array_port = vpi_get(vpiType, vpi_hdl) == vpiInterfaceArray;
         std::string hdl_name =
-            (array_port ? parent->get_fullname() : parent_path) + idx;
+            (array_port ? parent->get_fullname() : get_actual_path(parent)) +
+            idx;
         std::vector<char> writable(hdl_name.begin(), hdl_name.end());
         writable.push_back('\0');
 
@@ -844,7 +839,7 @@ GpiObjHdl *VpiImpl::get_child_by_index(int32_t index, GpiObjHdl *parent) {
             snprintf(buff, 14, "[%d]", index);
 
             std::string idx = buff;
-            std::string hdl_name = parent_path + idx;
+            std::string hdl_name = get_actual_path(parent) + idx;
 
             std::vector<char> writable(hdl_name.begin(), hdl_name.end());
             writable.push_back('\0');
@@ -918,8 +913,7 @@ GpiObjHdl *VpiImpl::get_child_by_index(int32_t index, GpiObjHdl *parent) {
     std::string name = parent->get_name() + idx;
     std::string fq_name = parent->get_fullname() + idx;
     GpiObjHdl *new_obj = create_gpi_obj_from_handle(
-        new_hdl, name, fq_name, owns_handle,
-        owns_handle ? "" : parent_path + idx, packed_kind_hint);
+        new_hdl, name, fq_name, owns_handle, packed_kind_hint);
     // LCOV_EXCL_START
     if (new_obj == NULL) {
         if (owns_handle) vpi_free_object(new_hdl);
