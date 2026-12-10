@@ -470,18 +470,8 @@ GpiIterator::Status VpiIterator::next_handle(std::string &name, GpiObjHdl **hdl,
     }
 
     LOG_DEBUG("vpi_scan found '%s'", fq_name.c_str());
-
-    // For pseudo-objects in references, we have to build a path using the
-    // reference's path + the object's relative path to the shared concrete
-    // base.
-    std::string pseudo_path;
-    auto *vpi_parent = dynamic_cast<VpiObj *>(m_parent);
-    if (vpi_parent && !vpi_parent->get_concrete_path().empty()) {
-        pseudo_path = vpi_parent->get_concrete_path() +
-                      fq_name.substr(m_parent->get_fullname().size());
-    }
-    new_obj = vpi_impl->create_gpi_obj_from_handle(obj, name, fq_name,
-                                                   owns_handle, pseudo_path);
+    new_obj =
+        vpi_impl->create_gpi_obj_from_handle(obj, name, fq_name, owns_handle);
     if (new_obj) {
         *hdl = new_obj;
         return GpiIterator::NATIVE;
