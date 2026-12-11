@@ -39,9 +39,9 @@ async def clock_design(dut):
     await ClockCycles(dut.clk, 10)
 
 
-def run_simulation(sim, extra_build_args=None, test_args=None):
+def run_simulation(sim, extra_build_args=None, test_args=None, wave_file=None):
     runner = get_runner(sim)
-    build_args = compile_args
+    build_args = list(compile_args)
     if extra_build_args:
         build_args = build_args + extra_build_args
     runner.build(
@@ -52,9 +52,10 @@ def run_simulation(sim, extra_build_args=None, test_args=None):
         build_dir=sim_build,
         build_args=build_args,
         waves=sim not in ("xcelium",),
+        wave_file=wave_file,
     )
 
-    _test_args = sim_args
+    _test_args = list(sim_args)
     if test_args is not None:
         _test_args.extend(test_args)
 
@@ -66,6 +67,7 @@ def run_simulation(sim, extra_build_args=None, test_args=None):
         test_args=_test_args,
         build_dir=sim_build,
         waves=True,
+        wave_file=wave_file,
     )
 
 
@@ -130,3 +132,37 @@ def test_named_wave_dump():
     if sim not in ["verilator"]:
         raise RuntimeError("Not a supported simulator")
     assert waves_file.exists()
+
+
+@pytest.mark.simulator_required
+@pytest.mark.skipif(
+    sim not in ["icarus", "verilator"],
+    reason="Skipping test because it is only for Icarus and Verilator simulators",
+)
+@pytest.mark.parametrize("ext", [".vcd", ".fst"])
+def test_wave_file_format(tmp_path, ext):
+    waves_file = tmp_path / f"custom_waves{ext}"
+    run_simulation(sim=sim, wave_file=waves_file)
+    assert waves_file.exists()
+
+
+@pytest.mark.simulator_required
+@pytest.mark.skipif(
+    skip_saif_dump_test,
+    reason="Skipping test because it is only for the Verilator simulator, v5.042 or higher",
+)
+def test_wave_file_saif(tmp_path):
+    waves_file = tmp_path / "custom_waves.saif"
+    run_simulation(sim=sim, wave_file=waves_file)
+    assert waves_file.exists()
+
+
+@pytest.mark.simulator_required
+@pytest.mark.skipif(
+    sim not in ["icarus", "verilator"],
+    reason="Skipping test because it is only for Icarus and Verilator simulators",
+)
+def test_wave_file_unsupported_extension(tmp_path):
+    waves_file = tmp_path / "custom_waves.invalid"
+    with pytest.raises(ValueError, match="Unsupported wave file extension"):
+        run_simulation(sim=sim, wave_file=waves_file)
