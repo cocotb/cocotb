@@ -353,7 +353,7 @@ class Runner(ABC):
         """Return if an external viewer should be called after simulation when ``gui=True``."""
         return False
 
-    def _waves_file(self) -> str | None:
+    def _waves_file(self) -> Path | None:
         """Return file name of the generated waveform file for use with external viewer."""
         return None
 
@@ -676,7 +676,7 @@ class Runner(ABC):
         self.gui = _env.get_bool("GUI", gui)
         self.timescale = timescale
 
-        waves_file: str | None = self._waves_file() if self.waves else None
+        waves_file: Path | None = self._waves_file() if self.waves else None
 
         if "COCOTB_RESULTS_ATTACHMENTS" not in self.env:
             attachments: list[Path] = []
@@ -1008,10 +1008,10 @@ class Icarus(Runner):
     def _use_external_viewer(self) -> bool:
         return True
 
-    def _waves_file(self) -> str | None:
+    def _waves_file(self) -> Path | None:
         if self._wave_file is not None:
-            return str(self._wave_file)
-        return f"{self.sim_hdl_toplevel}.fst"
+            return self._wave_file
+        return Path(f"{self.sim_hdl_toplevel}.fst")
 
     def _create_cmd_file(self) -> None:
         assert self.timescale is not None
@@ -1112,7 +1112,7 @@ class Icarus(Runner):
         if self.waves or self.gui:
             waves_file = self._waves_file()
             assert waves_file is not None
-            ext = Path(waves_file).suffix.lower()
+            ext = waves_file.suffix.lower()
             if ext == ".fst":
                 plusargs += ["-fst"]
             elif ext == ".vcd":
@@ -1532,10 +1532,10 @@ class Ghdl(Runner):
     def _use_external_viewer(self) -> bool:
         return True
 
-    def _waves_file(self) -> str | None:
+    def _waves_file(self) -> Path | None:
         if self._wave_file is not None:
-            return str(self._wave_file)
-        return f"{self.sim_hdl_toplevel}.ghw"
+            return self._wave_file
+        return Path(f"{self.sim_hdl_toplevel}.ghw")
 
     def _get_include_options(self, includes: Sequence[PathLike]) -> _Command:
         raise RuntimeError
@@ -1683,10 +1683,10 @@ class Nvc(Runner):
     def _use_external_viewer(self) -> bool:
         return True
 
-    def _waves_file(self) -> str | None:
+    def _waves_file(self) -> Path | None:
         if self._wave_file is not None:
-            return str(self._wave_file)
-        return f"{self.sim_hdl_toplevel}.fst"
+            return self._wave_file
+        return Path(f"{self.sim_hdl_toplevel}.fst")
 
     def _build_command(self) -> list[_Command]:
         sources = self._sources + self._vhdl_sources + self._verilog_sources
@@ -2006,10 +2006,10 @@ class Verilator(Runner):
     def _use_external_viewer(self) -> bool:
         return True
 
-    def _waves_file(self) -> str | None:
+    def _waves_file(self) -> Path | None:
         if self._wave_file is not None:
-            return str(self._wave_file)
-        return "dump.vcd"
+            return self._wave_file
+        return Path("dump.vcd")
 
     def _trace_args(self) -> list[str]:
         if not self.waves:
@@ -2461,10 +2461,10 @@ class Dsim(Runner):
     def _use_external_viewer(self) -> bool:
         return True
 
-    def _waves_file(self) -> str | None:
+    def _waves_file(self) -> Path | None:
         if self._wave_file is not None:
-            return str(self._wave_file)
-        return "file.vcd"
+            return self._wave_file
+        return Path("file.vcd")
 
     def _test_command(self) -> list[_Command]:
         if self.pre_cmd is not None:
