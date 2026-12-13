@@ -1,0 +1,1 @@
+Fixed :func:`~cocotb.simtime.convert` quantizing non-step conversions via simulator steps and skipping rounding on ``"step"``-to-``"step"`` conversions.

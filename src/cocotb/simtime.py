@@ -110,14 +110,14 @@ def convert(
 
     .. versionadded:: 2.0
     """
-    if unit == "step":
-        steps = cast("int", value)
-    else:
-        steps = _get_sim_steps(value, unit, round_mode=round_mode)
     if to == "step":
-        return steps
+        return _get_sim_steps(value, unit, round_mode=round_mode)
+    elif unit == "step":
+        return float(_ldexp10(value, time_precision - _get_log_time_scale(to)))
     else:
-        return _get_time_from_sim_steps(steps, to)
+        return float(
+            _ldexp10(value, _get_log_time_scale(unit) - _get_log_time_scale(to))
+        )
 
 
 @overload
