@@ -216,15 +216,6 @@ ENVS = [
         "python-version": "3.9",
         "group": "ci-free",
     },
-    # Icarus homebrew (x86)
-    {
-        "lang": "verilog",
-        "sim": "icarus",
-        "sim-version": "homebrew-stable",
-        "os": "macos-15-intel",
-        "python-version": "3.9",
-        "group": "ci-free",
-    },
     # Icarus windows from source
     {
         "lang": "verilog",
