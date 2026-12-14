@@ -78,7 +78,6 @@ Supported Windows Versions
 Supported macOS Versions
 ========================
 
-* **macOS 11+ x86_64**
 * **macOS 11+ ARM64**
 
 .. _platform-support-policy:
