@@ -1,1 +1,1 @@
-Dropped official support, CI coverage, and release wheels for Intel macOS. Apple Silicon macOS remains supported.
+Dropped official support for macOS on Intel processors.
