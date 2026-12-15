@@ -1,0 +1,65 @@
+# Copyright cocotb contributors
+# Licensed under the Revised BSD License, see LICENSE for details.
+# SPDX-License-Identifier: BSD-3-Clause
+
+#
+# First half of the automated backporting, see "Backport create" for the rest.
+#
+# GitHub is restricting `pull_request_target` on public repositories, and
+# `pull_request` cannot replace it here: a workflow triggered by a PR from a fork
+# gets a read-only token, so it cannot push a branch or open a PR. The work is
+# split in two instead:
+#
+#   - this workflow runs on `pull_request`, only needs `contents: read`, and is
+#     therefore safe to run for PRs from forks. It records the merged PR number
+#     in an artifact.
+#   - "Backport create" runs afterwards on `workflow_run`, in the base
+#     repository with a write token, and does the actual backport.
+#
+# "Backport create" refers to this workflow by name, so keep the `name:` in sync
+# with the `workflows:` list there.
+
+name: Backport trigger
+
+on:
+  pull_request:
+    # A `backport-to:` label added after the PR was merged must still start a
+    # backport, hence `labeled` in addition to `closed`.
+    types: ["labeled", "closed"]
+
+permissions:
+  contents: read
+
+jobs:
+  request:
+    name: Record backport request
+    if: >-
+      github.event.action == 'closed' ||
+      startsWith(github.event.label.name, 'backport-to:')
+    runs-on: ubuntu-latest
+    steps:
+      # The artifact is the only thing that crosses into the workflow with the
+      # write token. Keep it to what cannot be abused there: "Backport create"
+      # reads the PR number, and fetches everything else through the API itself.
+      - name: Write backport request
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          set -euo pipefail
+          jq -n \
+            --argjson pr "$PR_NUMBER" \
+            --argjson merged "${PR_MERGED:-false}" \
+            --argjson labels "$LABELS" \
+            '{pr: $pr, merged: $merged, labels: [$labels[] | select(startswith("backport-to:"))]}' \
+            > backport-request.json
+          cat backport-request.json
+
+      - name: Upload backport request
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: backport-request
+          path: backport-request.json
+          # "Backport create" picks this up right away; it is not worth keeping.
+          retention-days: 1

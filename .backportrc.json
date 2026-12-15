@@ -11,7 +11,8 @@
   ],
 
   // Use `backport-to:VERSION` as indication of the target branch.
-  // Also update .github/workflows/backport.yml when changing the label here.
+  // Also update .github/workflows/backport-trigger.yml when changing the label
+  // here, it matches on the `backport-to:` prefix.
   "branchLabelMapping": {
     "^backport-to:(\\d+\\.\\d+)$": "stable/$1"
   },
