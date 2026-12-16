@@ -92,6 +92,7 @@ int main(int argc, char **argv) {
     bool traceOn = false;
     bool traceFlush = false;
     bool coveragePerInstance = false;
+    bool debugOn = false;
 
     for (int i = 1; i < argc; i++) {
         std::string arg = std::string(argv[i]);
@@ -102,6 +103,15 @@ int main(int argc, char **argv) {
             fprintf(stderr,
                     "Error: --coverage-per-instance requires the design to be "
                     "built with coverage support\n");
+            return -1;
+#endif
+        } else if (arg == "--debug") {
+#ifdef VL_DEBUG
+            debugOn = true;
+#else
+            fprintf(stderr,
+                    "Error: --debug requires the design to be built with "
+                    "VL_DEBUG defined\n");
             return -1;
 #endif
         } else if (arg == "--trace") {
@@ -125,14 +135,16 @@ int main(int argc, char **argv) {
         } else if (arg == "--help") {
             fprintf(
                 stderr,
-                "usage: %s [--coverage-per-instance] [--trace] [--trace-flush] "
-                "[--trace-file TRACEFILE]\n"
+                "usage: %s [--coverage-per-instance] [--debug] [--trace] "
+                "[--trace-flush] [--trace-file TRACEFILE]\n"
                 "\n"
                 "cocotb + Verilator sim\n"
                 "\n"
                 "options:\n"
                 "  --coverage-per-instance  Force per-instance coverage "
                 "(requires coverage build)\n"
+                "  --debug                  Print Verilator runtime debug "
+                "output (requires VL_DEBUG build)\n"
                 "  --trace                  Enable tracing (VCD, SAIF or FST)\n"
                 "  --trace-flush            Flush trace at each time step "
                 "(slow)\n"
@@ -147,15 +159,15 @@ int main(int argc, char **argv) {
 #if VM_COVERAGE
     coverage_per_instance = coveragePerInstance;
 #endif
-#ifdef VERILATOR_SIM_DEBUG
-    Verilated::debug(99);
-#endif
+    if (debugOn) {
+        Verilated::debug(99);
+    }
     std::unique_ptr<Vtop> top(new Vtop(""));
     Verilated::fatalOnVpiError(false);  // otherwise it will fail on systemtf
 
-#ifdef VERILATOR_SIM_DEBUG
-    Verilated::internalsDump();
-#endif
+    if (debugOn) {
+        Verilated::internalsDump();
+    }
 
 #if VM_TRACE
     Verilated::traceEverOn(true);

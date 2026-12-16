@@ -175,6 +175,36 @@ The resulting file will be :file:`dump.saif` which can be processed by most synt
     For any given build, only one output format (VCD, FST, or SAIF) can be used.
     If both waveform tracing and activity tracing are needed, they should be done with different builds.
 
+.. _sim-verilator-debugging:
+
+Debugging
+---------
+
+Verilator can print detailed runtime debug output, such as evaluation steps and VPI calls.
+
+To enable it when using the Makefiles, set :make:var:`VERILATOR_SIM_DEBUG` to ``1`` and start from a clean build:
+
+.. code-block:: bash
+
+    make SIM=verilator clean
+    make SIM=verilator VERILATOR_SIM_DEBUG=1
+
+If you are using the runner, define ``VL_DEBUG`` when building and pass ``--debug`` when running the test.
+
+.. code-block:: python
+
+    runner.build(
+        build_args=["-CFLAGS", "-DVL_DEBUG"],
+    )
+    runner.test(
+        test_args=["--debug"],
+    )
+
+The same build can be run without ``--debug`` to turn the debug output off.
+
+.. versionadded:: 2.2
+    The ``--debug`` runtime option.
+
 .. _sim-verilator-issues:
 
 Reported Issues for this Simulator
