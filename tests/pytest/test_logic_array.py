@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import copy
+import pickle
 
 import pytest
 
@@ -532,6 +533,23 @@ def test_copy() -> None:
     d = copy.deepcopy(l)
     assert l == d
     assert l.range == d.range
+
+
+def test_pickle() -> None:
+    m = LogicArray("0101")
+    m[0] = "X"
+    for l in (
+        LogicArray(
+            [Logic("X"), Logic("0"), Logic("1"), Logic("Z")], Range(-2, "to", 1)
+        ),
+        LogicArray("01XZ"),
+        LogicArray(5, 8),
+        LogicArray("0101XZ10")[5:2],
+        m,
+    ):
+        p = pickle.loads(pickle.dumps(l))
+        assert p == l
+        assert p.range == l.range
 
 
 def test_format():

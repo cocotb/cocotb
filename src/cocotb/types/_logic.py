@@ -321,6 +321,9 @@ class Logic:
     def __deepcopy__(self, memo: dict[int, object]) -> Logic:
         return self
 
+    def __reduce__(self) -> tuple[type[Logic], tuple[str]]:
+        return (type(self), (str(self),))
+
 
 class Bit(Logic):
     """2-state digital signal value type.

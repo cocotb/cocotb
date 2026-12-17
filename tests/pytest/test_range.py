@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import copy
+import pickle
 
 import pytest
 
@@ -242,6 +243,11 @@ def test_copy() -> None:
     l = Range(-2, "to", 1)
     assert l == copy.copy(l)
     assert l == copy.deepcopy(l)
+
+
+def test_pickle() -> None:
+    for r in (Range(-2, "to", 1), Range(7, "downto", 0)):
+        assert pickle.loads(pickle.dumps(r)) == r
 
 
 def test_index() -> None:
