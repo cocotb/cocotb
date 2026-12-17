@@ -37,7 +37,7 @@ from cocotb._gpi_triggers import (
     current_gpi_trigger,
 )
 from cocotb._utils import DocIntEnum
-from cocotb.types import Array, Logic, LogicArray, Range
+from cocotb.types import Array, Logic, LogicArray, Range, _resolve
 from cocotb.types._logic_array import _str_literals
 from cocotb_tools import _env
 
@@ -716,7 +716,7 @@ class Freeze(_Action[_ValueT]):
     """
 
     def _dispatch(self, obj: ValueObjectBase[Any, _ValueT]) -> None:
-        return obj._set_value(obj._get_value(), _GPISetAction.FORCE)
+        return obj._set_value(obj._get_value(resolve=False), _GPISetAction.FORCE)
 
 
 class Release(_Action[_ValueT]):
@@ -746,7 +746,7 @@ class Release(_Action[_ValueT]):
     """
 
     def _dispatch(self, obj: ValueObjectBase[Any, _ValueT]) -> None:
-        return obj._set_value(obj._get_value(), _GPISetAction.RELEASE)
+        return obj._set_value(obj._get_value(resolve=False), _GPISetAction.RELEASE)
 
 
 class Immediate(_Action[_ValueT]):
@@ -910,10 +910,17 @@ class ValueObjectBase(SimHandleBase, Generic[ValueGetT, ValueSetT]):
             return self._set_value(value, _GPISetAction.DEPOSIT)
 
     @abstractmethod
-    def _get_value(self) -> ValueGetT:
+    def _get_value(self, *, resolve: bool = True) -> ValueGetT:
         """Return the current value of the simulation object.
 
         This is used to implement the :attr:`value` property getter.
+
+        Args:
+            resolve:
+                Apply :envvar:`COCOTB_RESOLVE_X` to logic values if the
+                ``resolve_x_on_read`` preview is enabled.
+                :class:`Freeze` and :class:`Release` set this to ``False``
+                to keep the simulator value.
         """
 
     @deprecated("`handle.get()` is deprecated. Use `handle.value` instead.")
@@ -1064,10 +1071,10 @@ class ArrayObject(
         super().__init__(handle, path)
         self._sub_handles: dict[int, ChildObjectT] = {}
 
-    def _get_value(self) -> Array[ElemValueT]:
+    def _get_value(self, *, resolve: bool = True) -> Array[ElemValueT]:
         r = self.range
         return Array._from_handle(
-            value=[self[i].value for i in r],
+            value=[self[i]._get_value(resolve=resolve) for i in r],
             range=r,
         )
 
@@ -1123,6 +1130,18 @@ class _NonIndexableValueObjectBase(ValueObjectBase[ValueGetT, ValueSetT]):
         return Edge._make(self)
 
 
+def _get_logic_binstr(obj: SimHandleBase, resolve: bool) -> str:
+    binstr = obj._handle.get_signal_val_binstr()
+    # READ_RESOLVER changes with the resolve_x_on_read and strict_resolve previews.
+    resolver = _resolve.READ_RESOLVER
+    if resolver is None or not resolve:
+        return binstr
+    try:
+        return resolver(binstr)
+    except ValueError as e:
+        raise ValueError(f"{obj._path}: {e}") from None
+
+
 class LogicObject(
     _NonIndexableValueObjectBase[Logic, Union[Logic, int, str, LogicArray]]
 ):
@@ -1176,8 +1195,8 @@ class LogicObject(
 
         _schedule_write(self, self._handle.set_signal_val_binstr, action, value_)
 
-    def _get_value(self) -> Logic:
-        binstr = self._handle.get_signal_val_binstr()
+    def _get_value(self, *, resolve: bool = True) -> Logic:
+        binstr = _get_logic_binstr(self, resolve)
         return Logic(binstr)
 
     @cached_property
@@ -1303,8 +1322,8 @@ class _LogicVectorObjectBase(
             )
         _schedule_write(self, self._handle.set_signal_val_binstr, action, value_)
 
-    def _get_value(self) -> LogicArray:
-        binstr = self._handle.get_signal_val_binstr()
+    def _get_value(self, *, resolve: bool = True) -> LogicArray:
+        binstr = _get_logic_binstr(self, resolve)
         return LogicArray._from_handle(value=binstr)
 
     @deprecated(
@@ -1739,7 +1758,7 @@ class RealObject(_NonIndexableValueObjectBase[float, float], _SizedObjectMixin):
 
         _schedule_write(self, self._handle.set_signal_val_real, action, value)
 
-    def _get_value(self) -> float:
+    def _get_value(self, *, resolve: bool = True) -> float:
         return self._handle.get_signal_val_real()
 
     @deprecated(
@@ -1812,7 +1831,7 @@ class EnumObject(
                 format(value, f"0{width}b"),
             )
 
-    def _get_value(self) -> int:
+    def _get_value(self, *, resolve: bool = True) -> int:
         width = self.size
         if width <= 32:
             res = self._handle.get_signal_val_long()
@@ -1932,7 +1951,7 @@ class IntegerObject(
                 value_,
             )
 
-    def _get_value(self) -> int:
+    def _get_value(self, *, resolve: bool = True) -> int:
         width = self.size
         if width <= 32:
             res = self._handle.get_signal_val_long()
@@ -2015,7 +2034,7 @@ class StringObject(
             )
         _schedule_write(self, self._handle.set_signal_val_str, action, value)
 
-    def _get_value(self) -> bytes:
+    def _get_value(self, *, resolve: bool = True) -> bytes:
         return self._handle.get_signal_val_str()
 
     @deprecated(

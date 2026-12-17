@@ -18,9 +18,11 @@ import pytest
 import cocotb
 import cocotb.clock
 import cocotb.triggers
+import cocotb_previews
 from cocotb.handle import Immediate, StringObject
 from cocotb.triggers import FallingEdge, Timer, ValueChange
-from cocotb.types import Logic, LogicArray
+from cocotb.types import Logic, LogicArray, _resolve
+from cocotb_previews import Feature
 from cocotb_tools.sim_versions import RivieraVersion
 
 SIM_NAME = cocotb.SIM_NAME.lower()
@@ -233,6 +235,34 @@ async def test_assign_Logic_4value(dut):
         dut.stream_in_ready.value = Logic(value)
         await Timer(1, "ns")
         assert dut.stream_in_ready.value == value
+
+
+@cocotb.skipif(
+    SIM_NAME.startswith("verilator"), reason="Verilator only supports 2-state values."
+)
+@cocotb.test
+async def test_resolve_x_on_read(dut):
+    dut.stream_in_ready.value = Logic("X")
+    dut.stream_in_data.value = LogicArray("01XZ10ZX")
+    await Timer(1, "ns")
+    with pytest.MonkeyPatch.context() as mp:
+        # Patch the resolvers to their current values so that they are restored.
+        mp.setattr(_resolve, "READ_RESOLVER", _resolve.READ_RESOLVER)
+        mp.setattr(_resolve, "CONVERSION_RESOLVER", _resolve.CONVERSION_RESOLVER)
+        mp.setattr(cocotb_previews, "_enabled_features", set())
+
+        mp.setattr(_resolve, "RESOLVE_X", _resolve.get_str_resolver("zeros"))
+        cocotb_previews.enable(Feature.RESOLVE_X_ON_READ)
+        assert dut.stream_in_ready.value == "0"
+        assert dut.stream_in_data.value == "01001000"
+
+        # The error resolver keeps X and Z, thus strict_resolve raises.
+        mp.setattr(_resolve, "RESOLVE_X", _resolve.get_str_resolver("error"))
+        cocotb_previews.enable(Feature.STRICT_RESOLVE)
+        with pytest.raises(ValueError, match="stream_in_ready"):
+            _ = dut.stream_in_ready.value
+        with pytest.raises(ValueError, match="stream_in_data"):
+            _ = dut.stream_in_data.value
 
 
 @cocotb.skipif(LANGUAGE != "vhdl", reason="For testing VHDL simulators.")

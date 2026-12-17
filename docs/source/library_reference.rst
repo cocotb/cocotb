@@ -406,13 +406,16 @@ These are a set of datatypes that model the behavior of common HDL datatypes.
 
     Type: :ref:`env-string`
 
-    Defines how to resolve bits with a value of ``X``, ``Z``, ``U``, ``W``, or ``-`` when being converted to integer.
+    By default, this setting controls how :class:`.Logic` and :class:`.LogicArray` resolve unknown bits during integer conversion.
+    With the :data:`resolve_x_on_read <cocotb_previews.Feature.RESOLVE_X_ON_READ>` preview enabled,
+    cocotb applies this setting whenever you read a logic handle.
+    If the variable is unset, reads preserve the simulator value in either mode.
     Valid settings are:
 
     ``error``
         Resolves nothing.
     ``weak``
-        Resolves ``L`` to ``0`` and ``H`` to ``1``.
+        Resolves ``L`` to ``0``, ``H`` to ``1``, and ``W`` to ``X``.
     ``zeros``
         Like ``weak``, but resolves all other non-\ ``0``\ /\ ``1`` values to ``0``.
     ``ones``
@@ -420,9 +423,17 @@ These are a set of datatypes that model the behavior of common HDL datatypes.
     ``random``
         Like ``weak``, but resolves all other non-\ ``0``\ /\ ``1`` values randomly to either ``0`` or ``1``.
 
-    There is also a slight difference in behavior of ``bool(logic)`` when this environment variable is set.
-    When this variable is set, ``bool(logic)`` treats all non-\ ``0``\ /\ ``1`` values as equivalent to ``0``.
-    When this variable is *not* set, ``bool(logic)`` will fail on non-\ ``0``\ /\ ``1`` values.
+    With ``resolve_x_on_read`` enabled, reading a signal containing ``10XX`` with ``zeros`` returns ``1000``.
+    With ``random``, each read samples the unknown bits independently; the returned value stays stable across conversions.
+    If :data:`strict_resolve <cocotb_previews.Feature.STRICT_RESOLVE>` is also enabled and a resolver is configured,
+    reading a value that still contains bits other than ``0`` and ``1`` after this resolve step raises :exc:`ValueError`.
+
+    .. warning::
+        With ``resolve_x_on_read`` disabled, integer and boolean conversions on :class:`.Logic` and :class:`.LogicArray` have special semantics:
+        ``L`` becomes ``0``, ``H`` becomes ``1``, and any other non-``0``/``1`` values are treated as ``0``.
+
+    .. note::
+        :class:`.Freeze` and :class:`.Release` do not resolve Xs when freezing/unfreezing a value.
 
     .. warning::
         Using this feature is *not* recommended.
