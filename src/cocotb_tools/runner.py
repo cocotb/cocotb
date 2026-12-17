@@ -1563,7 +1563,7 @@ class Ghdl(Runner):
 
         cmds = [
             ["ghdl", "-i"]
-            + [f"--work={self.hdl_library}"]
+            + [f"--work={self.hdl_library}", f"--workdir={self.build_dir}"]
             + [arg.value for arg in self._build_args]
             + [str(source.value) for source in sources]
         ]
@@ -1574,6 +1574,8 @@ class Ghdl(Runner):
                     "ghdl",
                     "-m",
                     f"--work={self.hdl_library}",
+                    f"--workdir={self.build_dir}",
+                    f"-P{self.build_dir}",
                     *(arg.value for arg in self._build_args),
                     self.hdl_toplevel,
                 ]
@@ -1614,10 +1616,13 @@ class Ghdl(Runner):
 
             ghdl_run_args.append(f"--time-resolution={ghdl_time_resolution}")
 
+        run_command = "-r" if self.test_dir == self.build_dir else "--elab-run"
+
         cmds = [
             self._get_sim_cmd_prefix()
-            + ["ghdl", "-r"]
+            + ["ghdl", run_command]
             + [f"--work={self.hdl_toplevel_library}"]
+            + [f"--workdir={self.build_dir}", f"-P{self.build_dir}"]
             + ghdl_run_args
             + [self.sim_hdl_toplevel]
             + ["--vpi=" + cocotb_tools.config.lib_entry("vpi", "ghdl")]
