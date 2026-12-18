@@ -84,9 +84,11 @@ function(add_cocotb_library TARGET_NAME)
     add_library(${TARGET_NAME} SHARED ${ARG_SOURCES})
 
     if(SKBUILD_STATE STREQUAL "editable")
+        # The $<1:...> generator expression stops multi-config generators
+        # (e.g. Visual Studio) from appending a per-config subdirectory.
         set_target_properties(${TARGET_NAME} PROPERTIES
-            LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/src/cocotb/libs
-            RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/src/cocotb/libs
+            LIBRARY_OUTPUT_DIRECTORY $<1:${CMAKE_SOURCE_DIR}/src/cocotb/libs>
+            RUNTIME_OUTPUT_DIRECTORY $<1:${CMAKE_SOURCE_DIR}/src/cocotb/libs>
         )
     endif()
 
@@ -147,8 +149,8 @@ target_link_libraries(simulator PRIVATE Python::Module)
 
 if(SKBUILD_STATE STREQUAL "editable")
     set_target_properties(simulator PROPERTIES
-        LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/src/cocotb
-        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/src/cocotb
+        LIBRARY_OUTPUT_DIRECTORY $<1:${CMAKE_SOURCE_DIR}/src/cocotb>
+        RUNTIME_OUTPUT_DIRECTORY $<1:${CMAKE_SOURCE_DIR}/src/cocotb>
     )
 else()
     set_target_properties(simulator PROPERTIES
