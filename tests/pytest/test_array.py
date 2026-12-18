@@ -4,10 +4,11 @@
 from __future__ import annotations
 
 import copy
+import pickle
 
 import pytest
 
-from cocotb.types import Array, Range
+from cocotb.types import Array, Logic, Range
 
 
 def test_value_only_construction():
@@ -176,6 +177,16 @@ def test_changing_range():
         a.range = range(10)
     with pytest.raises(ValueError):
         a.range = Range(7, "downto", 0)
+
+
+def test_pickle() -> None:
+    for l in (
+        Array("abcd", Range(-2, "to", 1)),
+        Array([Logic("1"), Logic("X"), Logic("Z")], Range(2, "downto", 0)),
+    ):
+        p = pickle.loads(pickle.dumps(l))
+        assert p == l
+        assert p.range == l.range
 
 
 def test_copy() -> None:
