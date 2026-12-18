@@ -1,1 +1,1 @@
-Fixed unpickling of :class:`~cocotb.types.Logic` and :class:`~cocotb.types.Bit` values, which broke test reports with such values in the :ref:`Pytest Plugin <pytest-plugin>`, for example from ``record_property``.
+Fixed unpickling of :class:`~cocotb.types.Logic` and :class:`~cocotb.types.Bit` values.
