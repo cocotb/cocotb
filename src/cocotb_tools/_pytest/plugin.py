@@ -177,17 +177,17 @@ _OPTIONS: tuple[Option, ...] = (
         "cocotb_resolve_x",
         choices=("error", "weak", "zeros", "ones", "random"),
         description="""
-            Defines how to resolve bits with a value of ``X``, ``Z``, ``U``, ``W``, or ``-`` when being converted to integer. Valid settings are:
+            Defines how to resolve unknown bits during integer conversion or, with the
+            ``resolve_x_on_read`` preview enabled, when reading logic handles.
 
             * ``error``:  Resolves nothing.
-            * ``weak``:   Resolves ``L`` to 0 and ``H`` to 1.
+            * ``weak``:   Resolves ``L`` to 0, ``H`` to 1, and ``W`` to ``X``.
             * ``zeros``:  Like weak, but resolves all other non-0/1 values to ``0``.
             * ``ones``:   Like weak, but resolves all other non-0/1 values to ``1``.
             * ``random``: Like weak, but resolves all other non-0/1 values randomly to either 0 or 1.
 
-            There is also a slight difference in behavior of bool(logic).
-            When this is set, bool(logic) treats all non-0/1 values as equivalent to 0.
-            When this is not set, bool(logic) will fail on non-0/1 values.
+            With the preview disabled, setting this option makes boolean conversion treat unknown bits as 0.
+            With the preview enabled, integer and boolean conversions ignore this option.
             Warning: Using this feature is not recommended.
         """,
     ),

@@ -7,7 +7,8 @@ import sys
 from functools import cache
 from typing import ClassVar, Union
 
-from cocotb.types._resolve import RESOLVE_X, ResolverLiteral, get_str_resolver
+from cocotb.types import _resolve
+from cocotb.types._resolve import ResolverLiteral, get_str_resolver
 from cocotb_previews import Feature, is_enabled
 
 if sys.version_info >= (3, 10):
@@ -239,31 +240,24 @@ class Logic:
     def __str__(self) -> str:
         return ("U", "X", "0", "1", "Z", "W", "L", "H", "-")[self._repr]
 
-    if RESOLVE_X is None:
+    # __bool__ and __int__ convert 0, 1, L, and H before the resolver lookup.
+    # These values convert the same with all resolvers, and this keeps the common case fast.
+    def __bool__(self) -> bool:
+        if self._repr in (_1, _H):
+            return True
+        if self._repr in (_0, _L) or _resolve.CONVERSION_RESOLVER is not None:
+            return False
+        raise ValueError(f"Cannot convert {self!r} to bool")
 
-        def __bool__(self) -> bool:
-            if self._repr in (_0, _L):
-                return False
-            elif self._repr in (_1, _H):
-                return True
-            raise ValueError(f"Cannot convert {self!r} to bool")
-
-        def __int__(self) -> int:
-            if self._repr in (_0, _L):
-                return 0
-            elif self._repr in (_1, _H):
-                return 1
+    def __int__(self) -> int:
+        if self._repr in (_0, _L):
+            return 0
+        if self._repr in (_1, _H):
+            return 1
+        resolver = _resolve.CONVERSION_RESOLVER
+        if resolver is None:
             raise ValueError(f"Cannot convert {self!r} to int")
-
-    else:
-
-        def __bool__(self) -> bool:
-            return self._repr in (_1, _H)
-
-        def __int__(self) -> int:
-            s = str(self)
-            s = RESOLVE_X(s)  # type: ignore
-            return int(s, 2)
+        return int(resolver(str(self)), 2)
 
     def __index__(self) -> int:
         return int(self)
