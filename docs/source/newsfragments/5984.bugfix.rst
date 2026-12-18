@@ -1,0 +1,1 @@
+Fixed editable installs on Windows placing the compiled cocotb libraries in a ``Release`` subdirectory when built with a multi-config CMake generator such as Visual Studio.
