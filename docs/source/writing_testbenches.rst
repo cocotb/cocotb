@@ -125,10 +125,9 @@ In most cases no arguments are passed to the decorator so cocotb tests can be wr
     async def test(dut):
         ...
 
-    # Another valid cocotb test
-    @cocotb.test(
-        skip=cocotb.top.feature.value != 1  # skip if feature disabled
-    )
+    # Skip the test if the feature is disabled
+    @cocotb.test
+    @cocotb.skipif(cocotb.top.feature.value != 1, reason="Feature disabled")
     async def test(dut):
         ...
 
@@ -467,9 +466,8 @@ In summary:
 +--------------+--------------------------------------------------------------------------+
 
 .. note::
-    For the purpose of denoting expected test failures that should be marked as passed,
-    and differentiating between specific types of failures,
-    see the ``expect_fail`` and ``expect_error`` arguments of the :func:`cocotb.test` decorator.
+    Use :deco:`cocotb.xfail` to mark a test as expected to fail.
+    Use its ``raises`` argument to specify the expected exception types.
 
 
 Cleaning up resources

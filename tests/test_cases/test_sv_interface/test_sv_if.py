@@ -25,7 +25,8 @@ verilator_less_than_5024 = SIM_NAME.startswith("verilator") and VerilatorVersion
 
 
 # Verilator before 5.024 doesn't support interface arrays (gh-3824)
-@cocotb.test(expect_error=AttributeError if verilator_less_than_5024 else ())
+@cocotb.test
+@cocotb.xfail(verilator_less_than_5024, raises=AttributeError)
 async def test_sv_intf_arr_type(dut):
     """Test that interface arrays are the correct type"""
 
@@ -39,17 +40,17 @@ async def test_sv_intf_arr_type(dut):
 
 
 # Verilator before 5.024 doesn't support interface arrays (gh-3824)
-@cocotb.test(
-    expect_fail=cocotb.SIM_NAME.lower().startswith("riviera"),
-    expect_error=AttributeError if verilator_less_than_5024 else (),
-)
+@cocotb.test
+@cocotb.xfail(verilator_less_than_5024, raises=AttributeError)
+@cocotb.xfail(SIM_NAME.startswith("riviera"))
 async def test_sv_intf_arr_len(dut):
     """Test that interface array length is correct"""
     assert len(dut.sv_if_arr) == 3
 
 
 # Verilator before 5.024 doesn't support interface arrays (gh-3824)
-@cocotb.test(expect_error=AttributeError if verilator_less_than_5024 else ())
+@cocotb.test
+@cocotb.xfail(verilator_less_than_5024, raises=AttributeError)
 async def test_sv_intf_arr_access(dut):
     """Test that interface array objects can be accessed"""
     for i in range(3):
@@ -59,10 +60,9 @@ async def test_sv_intf_arr_access(dut):
 
 
 # Verilator before 5.024 doesn't support interface arrays (gh-3824)
-@cocotb.test(
-    expect_fail=cocotb.SIM_NAME.lower().startswith("riviera"),
-    expect_error=AttributeError if verilator_less_than_5024 else (),
-)
+@cocotb.test
+@cocotb.xfail(verilator_less_than_5024, raises=AttributeError)
+@cocotb.xfail(SIM_NAME.startswith("riviera"))
 async def test_sv_intf_arr_iteration(dut):
     """Test that interface arrays can be iterated"""
     count = 0

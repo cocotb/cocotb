@@ -26,9 +26,8 @@ def _check_value(tlog, hdl, expected):
 
 
 # GHDL unable to put values on nested array types (gh-2588)
-@cocotb.test(
-    expect_error=Exception if cocotb.SIM_NAME.lower().startswith("ghdl") else ()
-)
+@cocotb.test
+@cocotb.xfail(SIM_NAME.startswith("ghdl"), raises=Exception)
 async def test_1dim_array_handles(dut):
     """Test getting and setting array values using the handle of the full array."""
 
@@ -49,11 +48,8 @@ async def test_1dim_array_handles(dut):
 
 # GHDL unable to put values on nested array types (gh-2588)
 # iverilog flattens multi-dimensional unpacked arrays (gh-2595)
-@cocotb.test(
-    expect_error=Exception
-    if cocotb.SIM_NAME.lower().startswith(("icarus", "ghdl"))
-    else ()
-)
+@cocotb.test
+@cocotb.xfail(SIM_NAME.startswith(("icarus", "ghdl")), raises=Exception)
 async def test_ndim_array_handles(dut):
     """Test getting and setting multi-dimensional array values using the handle of the full array."""
 
@@ -69,9 +65,8 @@ async def test_ndim_array_handles(dut):
 
 
 # GHDL unable to put values on nested array types (gh-2588)
-@cocotb.test(
-    expect_error=Exception if cocotb.SIM_NAME.lower().startswith("ghdl") else ()
-)
+@cocotb.test
+@cocotb.xfail(SIM_NAME.startswith("ghdl"), raises=Exception)
 async def test_1dim_array_indexes(dut):
     """Test getting and setting values of array indexes."""
 
@@ -113,11 +108,8 @@ async def test_1dim_array_indexes(dut):
 
 # GHDL unable to put values on nested array types (gh-2588)
 # iverilog flattens multi-dimensional unpacked arrays (gh-2595)
-@cocotb.test(
-    expect_error=Exception
-    if cocotb.SIM_NAME.lower().startswith(("icarus", "ghdl"))
-    else ()
-)
+@cocotb.test
+@cocotb.xfail(SIM_NAME.startswith(("icarus", "ghdl")), raises=Exception)
 async def test_ndim_array_indexes(dut):
     """Test getting and setting values of multi-dimensional array indexes."""
 

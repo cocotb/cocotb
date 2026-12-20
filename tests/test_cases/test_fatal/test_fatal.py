@@ -8,6 +8,7 @@ from cocotb.regression import SimFailure
 from cocotb.triggers import Timer
 
 
-@cocotb.test(expect_error=SimFailure)
+@cocotb.test
+@cocotb.xfail(raises=SimFailure)
 async def test_fatal(_):
     await Timer(100, "ns")

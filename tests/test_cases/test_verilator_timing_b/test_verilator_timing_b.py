@@ -23,7 +23,8 @@ async def clk_in_coroutine(dut):
         await RisingEdge(dut.clk)
 
 
-@cocotb.test(expect_error=SimFailure)
+@cocotb.test
+@cocotb.xfail(raises=SimFailure)
 async def clk_in_hdl(dut):
     dut.d.value = 0
     await RisingEdge(dut.clk)

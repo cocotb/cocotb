@@ -81,9 +81,8 @@ async def test_in_2d_vect_packed_unpacked(dut):
 
 # Verilator doesn't support multi-dimensional unpacked arrays (gh-3611)
 # Icarus flattens multi-dimensional unpacked arrays (gh-2595)
-@cocotb.test(
-    expect_fail=SIM_NAME.startswith("icarus"),
-)
+@cocotb.test
+@cocotb.xfail(SIM_NAME.startswith("icarus"))
 async def test_in_2d_vect_unpacked_unpacked(dut):
     assert isinstance(dut.in_2d_vect_unpacked_unpacked, ArrayObject)
     assert len(dut.in_2d_vect_unpacked_unpacked) == 3
@@ -151,7 +150,8 @@ async def test_in_vect_packed_packed_packed(dut):
 
 # Questa (VPI/compat mode) is unable to access elements of a logic array if the last dimension is unpacked (gh-2605)
 # Verilator doesn't support multi-dimensional unpacked arrays (gh-3611)
-@cocotb.test(expect_error=IndexError if questa_vpi_compat else ())
+@cocotb.test
+@cocotb.xfail(questa_vpi_compat, raises=IndexError)
 async def test_in_vect_packed_packed_unpacked(dut):
     assert isinstance(dut.in_vect_packed_packed_unpacked, ArrayObject)
     assert len(dut.in_vect_packed_packed_unpacked) == 3
@@ -167,9 +167,8 @@ async def test_in_vect_packed_packed_unpacked(dut):
 
 
 # Icarus flattens multi-dimensional unpacked arrays (gh-2595)
-@cocotb.test(
-    expect_fail=SIM_NAME.startswith("icarus"),
-)
+@cocotb.test
+@cocotb.xfail(SIM_NAME.startswith("icarus"))
 async def test_in_vect_packed_unpacked_unpacked(dut):
     assert isinstance(dut.in_vect_packed_unpacked_unpacked, ArrayObject)
     assert len(dut.in_vect_packed_unpacked_unpacked) == 3
@@ -189,9 +188,8 @@ async def test_in_vect_packed_unpacked_unpacked(dut):
 
 
 # Icarus flattens multi-dimensional unpacked arrays (gh-2595)
-@cocotb.test(
-    expect_fail=SIM_NAME.startswith("icarus"),
-)
+@cocotb.test
+@cocotb.xfail(SIM_NAME.startswith("icarus"))
 async def test_in_vect_unpacked_unpacked_unpacked(dut):
     assert isinstance(dut.in_vect_unpacked_unpacked_unpacked, ArrayObject)
     assert len(dut.in_vect_unpacked_unpacked_unpacked) == 3
@@ -225,7 +223,8 @@ async def test_in_arr_packed_packed(dut):
 
 
 # Questa (VPI/compat mode) is unable to access elements of a logic array if the last dimension is unpacked (gh-2605)
-@cocotb.test(expect_error=IndexError if questa_vpi_compat else ())
+@cocotb.test
+@cocotb.xfail(questa_vpi_compat, raises=IndexError)
 async def test_in_arr_packed_unpacked(dut):
     assert isinstance(dut.in_arr_packed_unpacked, ArrayObject)
     assert len(dut.in_arr_packed_unpacked) == 3
@@ -241,9 +240,8 @@ async def test_in_arr_packed_unpacked(dut):
 
 
 # Icarus flattens multi-dimensional unpacked arrays (gh-2595)
-@cocotb.test(
-    expect_fail=SIM_NAME.startswith("icarus"),
-)
+@cocotb.test
+@cocotb.xfail(SIM_NAME.startswith("icarus"))
 async def test_in_arr_unpacked_unpacked(dut):
     assert isinstance(dut.in_arr_unpacked_unpacked, ArrayObject)
     assert len(dut.in_arr_unpacked_unpacked) == 3
@@ -274,7 +272,8 @@ async def test_in_2d_arr_packed(dut):
 
 
 # Questa (VPI/compat mode) is unable to access elements of a logic array if the last dimension is unpacked (gh-2605)
-@cocotb.test(expect_error=IndexError if questa_vpi_compat else ())
+@cocotb.test
+@cocotb.xfail(questa_vpi_compat, raises=IndexError)
 async def test_in_2d_arr_unpacked(dut):
     assert isinstance(dut.in_2d_arr_unpacked, ArrayObject)
     assert len(dut.in_2d_arr_unpacked) == 3
@@ -301,7 +300,8 @@ async def test_in_3d_arr(dut):
 
 
 # Riviera fails when trying to access packed structs (gh-4753)
-@cocotb.test(skip=cocotb.SIM_NAME.lower().startswith("riviera"))
+@cocotb.test
+@cocotb.skipif(SIM_NAME.startswith("riviera"))
 async def test_struct(dut: Any) -> None:
     assert isinstance(dut.in_struct_packed, PackedObject)
     assert dut.in_struct_packed.size == 24
@@ -312,7 +312,8 @@ async def test_struct(dut: Any) -> None:
 
 
 # Riviera crashes when trying to access packed structs (gh-4753)
-@cocotb.test(skip=cocotb.SIM_NAME.lower().startswith("riviera"))
+@cocotb.test
+@cocotb.skipif(SIM_NAME.startswith("riviera"))
 async def test_struct_1d_arr_packed(dut: Any) -> None:
     assert isinstance(dut.in_struct_packed_array_packed, PackedObject)
     assert dut.in_struct_packed_array_packed.size == 72
@@ -323,7 +324,8 @@ async def test_struct_1d_arr_packed(dut: Any) -> None:
 
 
 # Riviera crashes when trying to access packed structs (gh-4753)
-@cocotb.test(skip=cocotb.SIM_NAME.lower().startswith("riviera"))
+@cocotb.test
+@cocotb.skipif(SIM_NAME.startswith("riviera"))
 async def test_struct_1d_arr_unpacked(dut: Any) -> None:
     assert isinstance(dut.in_struct_packed_array_unpacked, ArrayObject)
     assert len(dut.in_struct_packed_array_unpacked) == 3
@@ -338,7 +340,8 @@ async def test_struct_1d_arr_unpacked(dut: Any) -> None:
 
 
 # Riviera crashes when trying to access packed structs (gh-4753)
-@cocotb.test(skip=cocotb.SIM_NAME.lower().startswith("riviera"))
+@cocotb.test
+@cocotb.skipif(SIM_NAME.startswith("riviera"))
 async def test_struct_2d_arr_packed_packed(dut: Any) -> None:
     assert isinstance(dut.in_struct_packed_arr_packed_packed, PackedObject)
     assert dut.in_struct_packed_arr_packed_packed.size == 216
@@ -349,7 +352,8 @@ async def test_struct_2d_arr_packed_packed(dut: Any) -> None:
 
 
 # Riviera crashes when trying to access packed structs (gh-4753)
-@cocotb.test(skip=cocotb.SIM_NAME.lower().startswith("riviera"))
+@cocotb.test
+@cocotb.skipif(SIM_NAME.startswith("riviera"))
 async def test_struct_2d_arr_packed_unpacked(dut: Any) -> None:
     assert isinstance(dut.in_struct_packed_arr_packed_unpacked, ArrayObject)
     assert len(dut.in_struct_packed_arr_packed_unpacked) == 3
@@ -359,10 +363,9 @@ async def test_struct_2d_arr_packed_unpacked(dut: Any) -> None:
 
 # Icarus flattens multi-dimensional unpacked arrays (gh-2595)
 # Riviera crashes when trying to access packed structs (gh-4753)
-@cocotb.test(
-    expect_fail=cocotb.SIM_NAME.lower().startswith("icarus"),
-    skip=cocotb.SIM_NAME.lower().startswith("riviera"),
-)
+@cocotb.test
+@cocotb.skipif(SIM_NAME.startswith("riviera"))
+@cocotb.xfail(SIM_NAME.startswith("icarus"))
 async def test_struct_2d_arr_unpacked_unpacked(dut: Any) -> None:
     assert isinstance(dut.in_struct_packed_arr_unpacked_unpacked, ArrayObject)
     assert len(dut.in_struct_packed_arr_unpacked_unpacked) == 3

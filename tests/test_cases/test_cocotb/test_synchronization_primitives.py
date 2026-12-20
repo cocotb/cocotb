@@ -274,7 +274,8 @@ async def test_Lock_forgets_finished_waiters(_) -> None:
     assert not lock.locked()
 
 
-@cocotb.test(expect_error=RuntimeError)
+@cocotb.test
+@cocotb.xfail(raises=RuntimeError)
 async def test_Lock_multiple_users_acquire_triggers(_) -> None:
     """Ensure that multiple Tasks using the same Lock.acquire() Triggers is not possible."""
 

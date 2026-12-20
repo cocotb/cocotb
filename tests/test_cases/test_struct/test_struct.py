@@ -12,11 +12,8 @@ from cocotb_tools.sim_versions import RivieraVersion, VerilatorVersion
 SIM_NAME = cocotb.SIM_NAME.lower()
 
 
-@cocotb.test(
-    expect_error=(
-        AttributeError if SIM_NAME.startswith(("icarus", "ghdl", "nvc")) else ()
-    ),
-)
+@cocotb.test
+@cocotb.xfail(SIM_NAME.startswith(("icarus", "ghdl", "nvc")), raises=AttributeError)
 async def test_packed_struct_format(dut):
     """Test that the correct objects are returned for a struct"""
     if SIM_NAME.startswith("verilator") and VerilatorVersion(
@@ -46,16 +43,13 @@ is_riviera_2024_04 = (
 
 # Riviera-PRO 2022.10 - 2023.10 ignores writes to the packed struct.
 # Riviera-PRO 2024.04 crashes.
-@cocotb.test(
-    expect_error=(
-        AttributeError if SIM_NAME.startswith(("icarus", "ghdl", "nvc")) else ()
-    ),
-    expect_fail=(
-        SIM_NAME.startswith("riviera")
-        and RivieraVersion(cocotb.SIM_VERSION) >= "2022.10"
-        and RivieraVersion(cocotb.SIM_VERSION) < "2024.10"
-    ),
-    skip=(SIM_NAME.startswith("riviera") and is_riviera_2024_04),
+@cocotb.test
+@cocotb.skipif(SIM_NAME.startswith("riviera") and is_riviera_2024_04)
+@cocotb.xfail(SIM_NAME.startswith(("icarus", "ghdl", "nvc")), raises=AttributeError)
+@cocotb.xfail(
+    SIM_NAME.startswith("riviera")
+    and RivieraVersion(cocotb.SIM_VERSION) >= "2022.10"
+    and RivieraVersion(cocotb.SIM_VERSION) < "2024.10"
 )
 async def test_packed_struct_setting(dut):
     """Test setting the value of an entire struct"""
