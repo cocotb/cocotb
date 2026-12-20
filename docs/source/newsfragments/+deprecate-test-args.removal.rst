@@ -1,0 +1,1 @@
+Deprecated the ``skip``, ``expect_fail``, and ``expect_error`` arguments to :deco:`cocotb.test`. Use :deco:`cocotb.skipif` for skips and :deco:`cocotb.xfail` for expected failures, with ``raises`` for specific exceptions.

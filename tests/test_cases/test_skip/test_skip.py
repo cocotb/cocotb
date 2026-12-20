@@ -33,6 +33,8 @@ async def test_skipif_deco(_: object) -> None:
     assert False  # This test should not be run
 
 
-@cocotb.test(skip=True)
-async def test_skip_arg(_: object) -> None:
-    assert False  # This test should not be run
+with pytest.warns(DeprecationWarning, match="skip.*skipif"):
+
+    @cocotb.test(skip=True)
+    async def test_skip_arg(_: object) -> None:
+        assert False  # This test should not be run
