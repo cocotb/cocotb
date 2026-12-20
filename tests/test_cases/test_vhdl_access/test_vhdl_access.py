@@ -19,7 +19,8 @@ from cocotb.handle import (
 
 
 # GHDL discovers enum as `vpiNet` (gh-2600)
-@cocotb.test(expect_fail=cocotb.SIM_NAME.lower().startswith("ghdl"))
+@cocotb.test
+@cocotb.xfail(cocotb.SIM_NAME.lower().startswith("ghdl"))
 async def check_enum_object(dut):
     """
     Enumerations currently behave as normal signals
@@ -37,9 +38,8 @@ async def check_enum_object(dut):
 
 
 # GHDL unable to access signals in generate loops (gh-2594)
-@cocotb.test(
-    expect_error=IndexError if cocotb.SIM_NAME.lower().startswith("ghdl") else ()
-)
+@cocotb.test
+@cocotb.xfail(cocotb.SIM_NAME.lower().startswith("ghdl"), raises=IndexError)
 async def check_objects(dut):
     """
     Check the types of objects that are returned

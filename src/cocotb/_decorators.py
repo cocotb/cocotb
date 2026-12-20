@@ -464,9 +464,7 @@ def parametrize(
     .. autolink-skip::
     .. code-block:: python
 
-        @cocotb.test(
-            skip=False,
-        )
+        @cocotb.test
         @cocotb.parametrize(
             arg1=[0, 1],
             arg2=["a", "b"],
@@ -478,25 +476,25 @@ def parametrize(
     .. autolink-skip::
     .. code-block:: python
 
-        @cocotb.test(skip=False)
+        @cocotb.test
         async def my_test_0_a() -> None:
             arg1, arg2 = 0, "a"
             ...
 
 
-        @cocotb.test(skip=False)
+        @cocotb.test
         async def my_test_0_b() -> None:
             arg1, arg2 = 0, "b"
             ...
 
 
-        @cocotb.test(skip=False)
+        @cocotb.test
         async def my_test_1_a() -> None:
             arg1, arg2 = 1, "a"
             ...
 
 
-        @cocotb.test(skip=False)
+        @cocotb.test
         async def my_test_1_b() -> None:
             arg1, arg2 = 1, "b"
             ...

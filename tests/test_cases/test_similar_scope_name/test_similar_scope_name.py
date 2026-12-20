@@ -11,14 +11,11 @@ import cocotb
 # GHDL is unable to access signals in generate loops (gh-2594)
 # Verilator doesn't support vpiGenScope or vpiGenScopeArray (gh-1884)
 # VCS is unable to access signals in generate loops
-@cocotb.test(
-    expect_error=AssertionError
-    if cocotb.SIM_NAME.lower().startswith("ghdl")
-    else AttributeError
-    if cocotb.SIM_NAME.lower().startswith("verilator")
-    else AttributeError
-    if "vcs" in cocotb.SIM_NAME.lower()
-    else ()
+@cocotb.test
+@cocotb.xfail(cocotb.SIM_NAME.lower().startswith("ghdl"), raises=AssertionError)
+@cocotb.xfail(
+    cocotb.SIM_NAME.lower().startswith("verilator") or "vcs" in cocotb.SIM_NAME.lower(),
+    raises=AttributeError,
 )
 async def test_distinct_generates(dut):
     assert len(dut.foobar) == 10
