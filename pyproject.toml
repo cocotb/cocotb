@@ -231,9 +231,8 @@ repair-wheel-command = ""
 # -flto Enable LTO which can reduce binary size and improve inlining.
 environment = {CFLAGS = "-O2 -g -flto", CPPFLAGS = "-O2 -g -flto", LDFLAGS = "-O2 -g -flto"}
 
-# By default, build on manylinux2014 for compatibility with CentOS/RHEL 8+
-# and Ubuntu 20.04+ (with system Python).
-manylinux-x86_64-image = "manylinux2014"
+# Target glibc 2.28 for compatibility with RHEL 8 and newer.
+manylinux-x86_64-image = "manylinux_2_28"
 
 [tool.cibuildwheel.macos]
 environment = {CFLAGS = "-O2 -g -flto", CPPFLAGS = "-O2 -g -flto", LDFLAGS = "-O2 -g -flto", MACOSX_DEPLOYMENT_TARGET = "11.0"}
