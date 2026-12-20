@@ -22,26 +22,34 @@ class MyException(Exception):
     pass
 
 
-@cocotb.test(expect_fail=True)
-async def test_expect_arg_assert(_: object) -> None:
-    assert False
+with pytest.warns(DeprecationWarning, match="expect_fail.*xfail"):
+
+    @cocotb.test(expect_fail=True)
+    async def test_expect_arg_assert(_: object) -> None:
+        assert False
 
 
-@cocotb.test(expect_fail=True)
-async def test_expect_arg_raises(_: object) -> None:
-    with pytest.raises(ValueError):
-        pass
+with pytest.warns(DeprecationWarning, match="expect_fail.*xfail"):
+
+    @cocotb.test(expect_fail=True)
+    async def test_expect_arg_raises(_: object) -> None:
+        with pytest.raises(ValueError):
+            pass
 
 
-@cocotb.test(expect_fail=True)
-async def test_expect_arg_warns(_: object) -> None:
-    with pytest.warns(DeprecationWarning):
-        pass
+with pytest.warns(DeprecationWarning, match="expect_fail.*xfail"):
+
+    @cocotb.test(expect_fail=True)
+    async def test_expect_arg_warns(_: object) -> None:
+        with pytest.warns(DeprecationWarning):
+            pass
 
 
-@cocotb.test(expect_error=MyException)
-async def test_expect_arg_exception(_: object) -> None:
-    raise MyException()
+with pytest.warns(DeprecationWarning, match="expect_error.*xfail"):
+
+    @cocotb.test(expect_error=MyException)
+    async def test_expect_arg_exception(_: object) -> None:
+        raise MyException()
 
 
 @cocotb.test
