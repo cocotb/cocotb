@@ -257,6 +257,34 @@ async def test_Lock_distinct_waiters_do_not_share_place(_, reuse_trigger: bool) 
 
 
 @cocotb.test
+async def test_Lock_reuse_after_release(_) -> None:
+    """Reusing a successful acquisition must queue behind existing waiters."""
+    lock = Lock()
+    trigger = lock.acquire()
+    await trigger
+
+    async def waiter(started: Event) -> None:
+        started.set()
+        await lock.acquire()
+        lock.release()
+
+    first_started = Event()
+    first = cocotb.start_soon(waiter(first_started))
+    await first_started.wait()
+    second_started = Event()
+    second = cocotb.start_soon(waiter(second_started))
+    await second_started.wait()
+
+    # The first waiter gets the lock on release. Rejoin behind the second.
+    lock.release()
+    await trigger
+    assert first.done()
+    assert second.done()
+    lock.release()
+    assert not lock.locked()
+
+
+@cocotb.test
 async def test_Lock_forgets_finished_waiters(_) -> None:
     """Finished waiters must not accumulate while the lock is held."""
     lock = Lock()
