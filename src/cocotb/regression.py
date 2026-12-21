@@ -113,7 +113,7 @@ class SimFailure(BaseException):
 
     .. caution::
         Not to be raised or caught within a test.
-        Only used for marking expected failure with ``expect_error`` in :func:`cocotb.test`.
+        Use ``@cocotb.xfail(raises=SimFailure)`` to mark an expected simulator failure.
     """
 
 

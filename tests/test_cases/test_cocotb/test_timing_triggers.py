@@ -66,7 +66,8 @@ async def test_function_reentrant_clock(dut):
 # See also https://github.com/cocotb/cocotb/issues/3419
 # NVC does not support setting precision and always uses 1 fs
 # (https://github.com/nickg/nvc/issues/607).
-@cocotb.test(skip=(LANGUAGE == "vhdl" and SIM_NAME.startswith(("xmsim", "nvc"))))
+@cocotb.test
+@cocotb.skipif(LANGUAGE == "vhdl" and SIM_NAME.startswith(("xmsim", "nvc")))
 async def test_timer_with_units(dut):
     # The following test assumes a time precision of 1ps. Update the simulator
     # invocation if this assert hits!
@@ -290,7 +291,8 @@ async def test_timer_round_mode(_):
 
 
 # Riviera VHPI ReadOnly in ValueChange moves to next time step (gh-4119)
-@cocotb.test(expect_fail=SIM_NAME.startswith("riviera") and INTF == "vhpi")
+@cocotb.test
+@cocotb.xfail(SIM_NAME.startswith("riviera") and INTF == "vhpi")
 async def test_readonly_in_valuechange(dut):
     cocotb.start_soon(Clock(dut.clk, 10, "ns").start())
     await RisingEdge(dut.clk)
@@ -307,7 +309,8 @@ async def test_readonly_in_timer(dut):
 
 
 # Riviera VHPI ReadOnly in ReadWrite moves to next time step (gh-4120)
-@cocotb.test(expect_fail=SIM_NAME.startswith("riviera") and INTF == "vhpi")
+@cocotb.test
+@cocotb.xfail(SIM_NAME.startswith("riviera") and INTF == "vhpi")
 async def test_readonly_in_readwrite(dut):
     cocotb.start_soon(Clock(dut.clk, 10, "ns").start())
     await RisingEdge(dut.clk)
@@ -355,7 +358,8 @@ async def test_readonly_in_readonly(_) -> None:
         await ReadOnly()
 
 
-@cocotb.test(skip=SIM_NAME.startswith("modelsim"))
+@cocotb.test
+@cocotb.skipif(SIM_NAME.startswith("modelsim"))
 async def test_next_time_step(_) -> None:
     """Test Timer causes NextTimeStep to wake up after Timer fires."""
 

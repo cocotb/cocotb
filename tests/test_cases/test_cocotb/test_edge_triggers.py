@@ -292,19 +292,13 @@ async def test_clock_cycles_forked(dut):
     await b
 
 
-@cocotb.test(
-    timeout_time=100,
-    timeout_unit="ns",
-    expect_error=(  # gh-2344
-        SimTimeoutError
-        if (
-            LANGUAGE in ["verilog"]
-            and SIM_NAME.startswith(("riviera", "aldec"))
-            and RivieraVersion(cocotb.SIM_VERSION) < RivieraVersion("2023.04")
-        )
-        else ()
-    ),
-)
+@cocotb.test(timeout_time=100, timeout_unit="ns")
+@cocotb.xfail(
+    LANGUAGE == "verilog"
+    and SIM_NAME.startswith(("riviera", "aldec"))
+    and RivieraVersion(cocotb.SIM_VERSION) < RivieraVersion("2023.04"),
+    raises=SimTimeoutError,
+)  # gh-2344
 async def test_both_edge_triggers(dut):
     async def wait_rising_edge():
         await RisingEdge(dut.clk)
@@ -391,7 +385,8 @@ async def test_edge_logic_vector(dut):
 
 
 # icarus doesn't support integer inputs/outputs
-@cocotb.test(skip=SIM_NAME.startswith("icarus"))
+@cocotb.test
+@cocotb.skipif(SIM_NAME.startswith("icarus"))
 async def test_edge_non_logic_handles(dut):
     dut.stream_in_int.value = 0
 

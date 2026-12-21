@@ -20,49 +20,57 @@ async def test_default_2(dut) -> None:
     """Test default arguments from @cocotb.test decorator."""
 
 
-@cocotb.test(skip=True)
+@cocotb.test
+@cocotb.skipif(True)
 async def test_skip_true(dut) -> None:
-    """Test skip from @cocotb.test decorator."""
+    """Test that @cocotb.test preserves an active skip condition."""
     raise RuntimeError("skipped error")
 
 
-@cocotb.test(skip=False)
+@cocotb.test
+@cocotb.skipif(False)
 async def test_skip_false(dut) -> None:
-    """Test skip from @cocotb.test decorator."""
+    """Test that @cocotb.test preserves an inactive skip condition."""
 
 
-@cocotb.test(timeout_time=100, timeout_unit="ns", expect_error=SimTimeoutError)
+@cocotb.test(timeout_time=100, timeout_unit="ns")
+@cocotb.xfail(raises=SimTimeoutError)
 async def test_timeout(dut) -> None:
     """Test timeout from @cocotb.test decorator."""
     for _ in range(100):
         await FallingEdge(dut.clk)
 
 
-@cocotb.test(expect_fail=True)
+@cocotb.test
+@cocotb.xfail(True)
 async def test_expect_fail_true(dut) -> None:
-    """Test expect fail from @cocotb.test decorator."""
+    """Test that @cocotb.test preserves an active xfail condition."""
     raise RuntimeError("expecting any error")
 
 
-@cocotb.test(expect_fail=False)
+@cocotb.test
+@cocotb.xfail(False)
 async def test_expect_fail_false(dut) -> None:
-    """Test expect fail from @cocotb.test decorator."""
+    """Test that @cocotb.test preserves an inactive xfail condition."""
 
 
-@cocotb.test(expect_error=None)
-async def test_expect_error_none(dut) -> None:
-    """Test expect error from @cocotb.test decorator."""
+@cocotb.test
+@cocotb.xfail(raises=())
+async def test_expect_error_empty_tuple(dut) -> None:
+    """Test that an empty exception tuple leaves the test unmarked."""
 
 
-@cocotb.test(expect_error=RuntimeError)
+@cocotb.test
+@cocotb.xfail(raises=RuntimeError)
 async def test_expect_error_1(dut) -> None:
-    """Test expect error from @cocotb.test decorator."""
+    """Test that @cocotb.test preserves a single expected exception."""
     raise RuntimeError("expecting runtime error")
 
 
-@cocotb.test(expect_error=(RuntimeError, ValueError))
+@cocotb.test
+@cocotb.xfail(raises=(RuntimeError, ValueError))
 async def test_expect_error_2(dut) -> None:
-    """Test expect error from @cocotb.test decorator."""
+    """Test that @cocotb.test preserves a tuple of expected exceptions."""
     raise ValueError("expecting value error")
 
 

@@ -84,7 +84,7 @@ jobs:
         fetch-depth: 2
 
     - name: Setup ccache
-      uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
+      uses: hendrikmuhs/ccache-action@c8eb9d11a6190c4bad1cf7dbe822b648672895ae # v1.2.27
       if: (startsWith(matrix.os, 'ubuntu') || startsWith(matrix.os, 'macos')) && matrix.sim == 'verilator'
       with:
         key: ${{ matrix.os }}-${{matrix.cc || 'gcc'}}
@@ -115,6 +115,12 @@ jobs:
       uses: ktbarrett/setup-verilator@16f13f69df81c521346de67b5d05d4c3590c0dbd  # v0.1.2
       with:
         version: ${{matrix.sim-version}}
+    - name: Set up lz4 for Verilator FST (MacOS)
+      if: startsWith(matrix.os, 'macos') && matrix.sim == 'verilator'
+      run: |
+        brew install lz4
+        echo "CPATH=$(brew --prefix lz4)/include${CPATH:+:$CPATH}" >> "$GITHUB_ENV"
+        echo "LIBRARY_PATH=$(brew --prefix lz4)/lib${LIBRARY_PATH:+:$LIBRARY_PATH}" >> "$GITHUB_ENV"
 
       # Install Python
     - name: Set up Python ${{matrix.python-version}} (setup-python)
@@ -143,7 +149,7 @@ jobs:
       run: sudo apt install -y --no-install-recommends libxml2-dev libxslt-dev
 
     - name: Install uv
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
 
     - name: Install Python testing dependencies
       run: |

@@ -1,0 +1,1 @@
+Dropped official support for macOS on Intel processors.

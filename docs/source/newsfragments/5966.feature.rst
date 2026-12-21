@@ -1,0 +1,1 @@
+Added ``wave_file`` argument to :meth:`Runner.build() <cocotb_tools.runner.Runner.build>` and :meth:`Runner.test() <cocotb_tools.runner.Runner.test>` to select the waveform output file and format.

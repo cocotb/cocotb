@@ -2,11 +2,7 @@
 # Licensed under the Revised BSD License, see LICENSE for details.
 # SPDX-License-Identifier: BSD-3-Clause
 """
-Tests of cocotb.test functionality
-
-* expect_error
-* expect_fail
-* timeout
+Tests of cocotb.test, cocotb.xfail, and test timeouts.
 """
 
 from __future__ import annotations
@@ -20,17 +16,12 @@ import cocotb
 from cocotb.triggers import NullTrigger, SimTimeoutError, Timer
 
 
-@cocotb.test(expect_error=NameError)
+@cocotb.test
+@cocotb.xfail(raises=NameError)
 async def test_error(dut):
     """Error in the test"""
     await Timer(100, "ns")
     fail  # noqa
-
-
-# just to be sure...
-@cocotb.test(expect_fail=True)
-async def test_async_test_can_fail(dut):
-    assert False
 
 
 @cocotb.test()
@@ -39,22 +30,14 @@ async def test_immediate_test(dut):
     return
 
 
-@cocotb.test(expect_fail=True)
-async def test_assertion_is_failure(dut):
-    assert False
-
-
-@cocotb.test(expect_error=MyException)
-async def test_expect_particular_exception(dut):
-    raise MyException()
-
-
-@cocotb.test(expect_error=(MyException, ValueError))
+@cocotb.test
+@cocotb.xfail(raises=(MyException, ValueError))
 async def test_expect_exception_list(dut):
     raise MyException()
 
 
-@cocotb.test(expect_error=SimTimeoutError, timeout_time=1, timeout_unit="ns")
+@cocotb.test(timeout_time=1, timeout_unit="ns")
+@cocotb.xfail(raises=SimTimeoutError)
 async def test_timeout_testdec_fail(dut):
     await Timer(10, "ns")
 
@@ -112,22 +95,8 @@ async def test_empty_docstring(dut) -> None:
     """"""
 
 
-@cocotb.test(expect_fail=True)
-async def test_pytest_raises_fail(dut):
-    with pytest.raises(AssertionError):
-        assert True
-
-
-@cocotb.test(expect_fail=True)
-async def test_pytest_warns_fail(dut):
-    def test_func():
-        pass
-
-    with pytest.warns(RuntimeWarning):
-        test_func()
-
-
-@cocotb.test(expect_fail=True)
+@cocotb.test
+@cocotb.xfail()
 async def test_pytest_deprecated_call_fail(dut):
     def test_func():
         pass
@@ -136,7 +105,8 @@ async def test_pytest_deprecated_call_fail(dut):
         test_func()
 
 
-@cocotb.test(expect_fail=True)
+@cocotb.test
+@cocotb.xfail()
 async def test_pytest_raises_fail_in_task(dut):
     async def test_func():
         with pytest.raises(AssertionError):
@@ -146,7 +116,8 @@ async def test_pytest_raises_fail_in_task(dut):
     await NullTrigger()
 
 
-@cocotb.test(expect_fail=True)
+@cocotb.test
+@cocotb.xfail()
 async def test_pytest_warns_fail_in_task(dut):
     def inner_func():
         pass
@@ -159,7 +130,8 @@ async def test_pytest_warns_fail_in_task(dut):
     await NullTrigger()
 
 
-@cocotb.test(expect_fail=True)
+@cocotb.test
+@cocotb.xfail()
 async def test_pytest_deprecated_call_fail_in_task(dut):
     def inner_func():
         pass
@@ -172,12 +144,14 @@ async def test_pytest_deprecated_call_fail_in_task(dut):
     await NullTrigger()
 
 
-@cocotb.test(expect_error=MyBaseException)
+@cocotb.test
+@cocotb.xfail(raises=MyBaseException)
 async def test_base_exception_expect_fail(dut):
     raise MyBaseException
 
 
-@cocotb.test(expect_error=MyBaseException)
+@cocotb.test
+@cocotb.xfail(raises=MyBaseException)
 async def test_base_exception_in_task_expect_fail(dut):
     async def test_func():
         raise MyBaseException

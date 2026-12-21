@@ -12,14 +12,18 @@ import logging
 import sys
 import warnings
 from abc import abstractmethod
+from collections import OrderedDict
 from collections.abc import Generator
 from contextlib import AbstractAsyncContextManager
 from functools import cached_property
-from typing import Callable
+from typing import TYPE_CHECKING, Callable
 
 from cocotb import debug
 from cocotb._deprecation import deprecated
 from cocotb._utils import pointer_str
+
+if TYPE_CHECKING:
+    from cocotb.task import Task
 
 if sys.version_info >= (3, 11):
     from typing import Self
@@ -300,27 +304,29 @@ class _InternalEvent(Trigger):
 
 
 class _Lock(Trigger):
-    """Unique instance used by the Lock object.
-
-    One created for each attempt to acquire the Lock so that the scheduler
-    can maintain a unique mapping of triggers to tasks.
-    """
+    """A lock acquisition trigger that only one Task can await at a time."""
 
     def __init__(self, parent: Lock) -> None:
         super().__init__()
         self._parent = parent
+        self._waiter: Task[object] | None = None
 
     def _prime(self) -> None:
         self._parent._prime_lock(self)
 
     def _unprime(self) -> None:
-        self._parent._unprime_lock(self)
+        assert self._waiter is not None
+        self._parent._unprime_lock(self._waiter)
+        self._waiter = None
 
     def __await__(self) -> Generator[Self, None, Self]:
-        if self._parent._is_used(self):
+        from cocotb.task import current_task  # noqa: PLC0415
+
+        if self._waiter is not None or self._parent._current_acquired is self:
             raise RuntimeError(
                 "Lock.acquire() result can only be used by one task at a time"
             )
+        self._waiter = current_task()
         return (yield from super().__await__())
 
     def __repr__(self) -> str:
@@ -330,8 +336,8 @@ class _Lock(Trigger):
 class Lock(AbstractAsyncContextManager[None]):
     """A mutual exclusion lock.
 
-    Guarantees fair scheduling.
-    Lock acquisition is given in order of attempted lock acquisition.
+    The lock guarantees fair scheduling.
+    Tasks acquire the lock in the order they start waiting for it.
 
     Usage:
         By directly calling :meth:`acquire` and :meth:`release`.
@@ -357,12 +363,17 @@ class Lock(AbstractAsyncContextManager[None]):
 
     .. versionchanged:: 1.4
 
-        The lock can be used as an asynchronous context manager in an
-        :keyword:`async with` statement
+        The lock can be used as an asynchronous context manager in an :keyword:`async with` statement.
+
+    .. versionchanged:: 2.2
+
+        If a :class:`~cocotb.task.Task` stops waiting and tries again before its turn,
+        it now keeps its place in line.
     """
 
     def __init__(self, name: str | None = None) -> None:
-        self._pending_primed: list[_Lock] = []
+        # A cancelled wait leaves an empty place until the Task retries or its turn passes.
+        self._pending_primed: OrderedDict[Task[object], _Lock | None] = OrderedDict()
         self._name: str | None = None
         if name is not None:
             warnings.warn(
@@ -398,23 +409,33 @@ class Lock(AbstractAsyncContextManager[None]):
 
     def _acquire_and_fire(self, lock: _Lock) -> None:
         self._current_acquired = lock
+        lock._waiter = None
         lock._react()
 
     def _prime_lock(self, lock: _Lock) -> None:
         if self._current_acquired is None:
             self._acquire_and_fire(lock)
         else:
-            self._pending_primed.append(lock)
+            # Updating an existing key preserves the Task's position.
+            assert lock._waiter is not None
+            self._pending_primed[lock._waiter] = lock
 
-    def _unprime_lock(self, lock: _Lock) -> None:
-        if lock in self._pending_primed:
-            self._pending_primed.remove(lock)
-
-    def _is_used(self, lock: _Lock) -> bool:
-        return lock is self._current_acquired or lock in self._pending_primed
+    def _unprime_lock(self, waiter: Task[object]) -> None:
+        self._pending_primed[waiter] = None
+        for task in list(self._pending_primed):
+            if task.done():
+                del self._pending_primed[task]
 
     def acquire(self) -> Trigger:
-        """Produce a trigger which fires when the lock is acquired."""
+        """Return a trigger that fires when the lock is acquired.
+
+        A place in line belongs to the :class:`~cocotb.task.Task` awaiting the trigger.
+        If that Task resumes waiting before its turn,
+        it keeps its place even if it awaits a new trigger from :meth:`acquire`.
+
+        Each call to :func:`~cocotb.triggers.select` or :func:`~cocotb.triggers.with_timeout` waits in a new Task,
+        so each attempt joins the back of the line.
+        """
         return _Lock(self)
 
     def release(self) -> None:
@@ -424,12 +445,12 @@ class Lock(AbstractAsyncContextManager[None]):
 
         self._current_acquired = None
 
-        # nobody waiting for this lock
-        if not self._pending_primed:
-            return
-
-        lock = self._pending_primed.pop(0)
-        self._acquire_and_fire(lock)
+        # Skip Tasks that have not resumed waiting by the time their turn arrives.
+        while self._pending_primed:
+            _, lock = self._pending_primed.popitem(last=False)
+            if lock is not None:
+                self._acquire_and_fire(lock)
+                return
 
     def __repr__(self) -> str:
         if self._name is None:
@@ -439,7 +460,7 @@ class Lock(AbstractAsyncContextManager[None]):
         return fmt.format(
             type(self).__qualname__,
             self._name,
-            len(self._pending_primed),
+            sum(lock is not None for lock in self._pending_primed.values()),
             pointer_str(self),
         )
 

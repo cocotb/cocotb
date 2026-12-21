@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import inspect
 import sys
+import warnings
 from collections.abc import Coroutine, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
@@ -14,6 +15,7 @@ from itertools import product
 from typing import Any, Callable, cast, overload
 
 from cocotb._base_triggers import Trigger
+from cocotb._deprecation import deprecated
 from cocotb.simtime import TimeUnit
 
 if sys.version_info >= (3, 10):
@@ -278,6 +280,19 @@ def test(
     *,
     timeout_time: float | None = None,
     timeout_unit: TimeUnit = "step",
+    stage: int = 0,
+    name: str | None = None,
+) -> Callable[[TestFuncType | TestGenerator], TestGenerator]: ...
+
+
+@overload
+@deprecated(
+    "Use cocotb.skipif instead of skip and cocotb.xfail instead of expect_fail or expect_error."
+)
+def test(
+    *,
+    timeout_time: float | None = None,
+    timeout_unit: TimeUnit = "step",
     expect_fail: bool = False,
     expect_error: type[BaseException] | tuple[type[BaseException], ...] = (),
     skip: bool = False,
@@ -300,7 +315,7 @@ def test(
     r"""
     Decorator to register a Callable which returns a Coroutine as a test.
 
-    The test decorator provides a test timeout, and allows us to mark tests as skipped or expecting errors or failures.
+    Use :deco:`cocotb.skipif` to skip tests and :deco:`cocotb.xfail` to mark expected failures.
     Tests are evaluated in the order they are defined in a test module.
 
     Usage:
@@ -333,20 +348,11 @@ def test(
             :class:`pytest.warns`, or :class:`pytest.deprecated_call` the test is considered to have passed.
             If ``True`` and the test passes successfully, the test is considered to have failed.
 
+            .. deprecated:: 2.2
+                Use :deco:`cocotb.xfail` instead.
+
         expect_error:
             Mark the result as a pass only if one of the exception types is raised in the test.
-            This is primarily for cocotb internal regression use for when a simulator error is expected.
-
-            Users are encouraged to use the following idiom instead::
-
-                @cocotb.test()
-                async def my_test(dut):
-                    try:
-                        await thing_that_should_fail()
-                    except ExceptionIExpect:
-                        pass
-                    else:
-                        assert False, "Exception did not occur"
 
             .. versionchanged:: 1.3
                 Specific exception types can be expected
@@ -355,9 +361,15 @@ def test(
                 Passing a :class:`bool` value was removed.
                 Pass a specific :class:`Exception` or a tuple of Exceptions instead.
 
+            .. deprecated:: 2.2
+                Use :deco:`cocotb.xfail` and pass the ``raises`` argument instead.
+
         skip:
             Don't execute this test as part of the regression. Test can still be run
             manually by setting :make:var:`COCOTB_TESTCASE`.
+
+            .. deprecated:: 2.2
+                Use :deco:`cocotb.skipif` instead.
 
         stage:
             Order tests logically into stages, where multiple tests can share a stage.
@@ -404,6 +416,28 @@ def test(
             @cocotb.test
             async def test_thing(dut): ...
     """
+    if expect_fail is not None:
+        warnings.warn(
+            "Passing `expect_fail` to `cocotb.test` is deprecated. "
+            "Use `cocotb.xfail(condition)` instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+    if expect_error is not None:
+        warnings.warn(
+            "Passing `expect_error` to `cocotb.test` is deprecated. "
+            "Use `cocotb.xfail(raises=...)` instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+    if skip is not None:
+        warnings.warn(
+            "Passing `skip` to `cocotb.test` is deprecated. "
+            "Use `cocotb.skipif(condition)` instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+
     if isinstance(obj, TestGenerator):
         return obj
     elif obj is not None:
@@ -464,9 +498,7 @@ def parametrize(
     .. autolink-skip::
     .. code-block:: python
 
-        @cocotb.test(
-            skip=False,
-        )
+        @cocotb.test
         @cocotb.parametrize(
             arg1=[0, 1],
             arg2=["a", "b"],
@@ -478,25 +510,25 @@ def parametrize(
     .. autolink-skip::
     .. code-block:: python
 
-        @cocotb.test(skip=False)
+        @cocotb.test
         async def my_test_0_a() -> None:
             arg1, arg2 = 0, "a"
             ...
 
 
-        @cocotb.test(skip=False)
+        @cocotb.test
         async def my_test_0_b() -> None:
             arg1, arg2 = 0, "b"
             ...
 
 
-        @cocotb.test(skip=False)
+        @cocotb.test
         async def my_test_1_a() -> None:
             arg1, arg2 = 1, "a"
             ...
 
 
-        @cocotb.test(skip=False)
+        @cocotb.test
         async def my_test_1_b() -> None:
             arg1, arg2 = 1, "b"
             ...
@@ -569,8 +601,6 @@ def skipif(
 ) -> Callable[[TestFuncType | TestGenerator], TestGenerator]:
     """Marks a test as skipped if the condition is ``True``.
 
-    This acts as an alternative to the ``skip`` option to :deco:`cocotb.test`.
-
     .. autolink-skip::
     .. code-block:: python
 
@@ -582,7 +612,7 @@ def skipif(
         async def test_my_feature(dut) -> None: ...
 
     Args:
-        condition: The condition as to whether the test should be skipped. Defaults to ``True``.
+        condition: Skip the test if this is ``True``.
         reason: A string giving the reason as to why this test was skipped.
 
             This argument is purely for documentation purposes.
@@ -626,8 +656,9 @@ def xfail(
 ) -> Callable[[TestFuncType | TestGenerator], TestGenerator]:
     """Marks a test as expected to fail if the condition is ``True``.
 
-    This acts as an alternative to the ``expect_fail`` option to :deco:`cocotb.test` if *raises* is not given.
-    Or as an alternative to ``expect_error`` if *raises* is given.
+    By default, an assertion failure or a failed :func:`pytest.raises`, :func:`pytest.warns`,
+    or :func:`pytest.deprecated_call` check counts as an expected failure.
+    Pass *raises* to specify the expected exception types instead.
 
     .. autolink-skip::
     .. code-block:: python

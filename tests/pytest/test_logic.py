@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import copy
+import pickle
 
 import pytest
 
@@ -198,6 +199,11 @@ def test_copy() -> None:
     l = Logic("X")
     assert l == copy.copy(l)
     assert l == copy.deepcopy(l)
+
+
+def test_pickle() -> None:
+    for l in (Logic("U"), Logic("X"), Logic("1"), Logic("H"), Bit(0), Bit(1)):
+        assert pickle.loads(pickle.dumps(l)) is l
 
 
 def test_bit_constructor() -> None:

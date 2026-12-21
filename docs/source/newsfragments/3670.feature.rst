@@ -1,0 +1,1 @@
+Added ``--debug`` runtime option to the Verilator harness to enable Verilator's runtime debug output, replacing the ``VERILATOR_SIM_DEBUG`` compile-time define.

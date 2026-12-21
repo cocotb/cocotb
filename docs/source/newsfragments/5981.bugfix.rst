@@ -1,0 +1,1 @@
+Fixed unpickling of :class:`~cocotb.types.Logic` and :class:`~cocotb.types.Bit` values.

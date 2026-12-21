@@ -215,8 +215,8 @@ required-imports = ["from __future__ import annotations"]
 #
 # - CPython on Linux x86_64 with glibc
 # - CPython on Windows x86_64
-# - CPython on macOS x86_64 and arm64
-build = "cp*-manylinux_x86_64 cp*-win_amd64 cp*-macosx_x86_64 cp*-macosx_arm64"
+# - CPython on macOS arm64
+build = "cp*-manylinux_x86_64 cp*-win_amd64 cp*-macosx_arm64"
 # cibuildwheel 3.2+ builds CPython 3.14 free-threaded wheels by default.
 # Skip them until cocotb supports the free-threaded ABI.
 skip = "cp3??t-*"
