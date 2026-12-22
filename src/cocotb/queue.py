@@ -73,14 +73,23 @@ class AbstractQueue(Generic[T]):
     def _repr(self) -> str:
         """Return a string representation of the state of the queue."""
 
-    def _wakeup_next(
-        self, waiters: collections.deque[tuple[Event, Task[object]]]
-    ) -> None:
-        while waiters:
-            event, task = waiters.popleft()
+    def _wakeup_next_putter(self) -> None:
+        while self._putters:
+            event, task = self._putters[0]
             if not task.done():
-                event.set()
+                if not event.is_set() and not self.full():
+                    event.set()
                 break
+            self._putters.popleft()
+
+    def _wakeup_next_getter(self) -> None:
+        while self._getters:
+            event, task = self._getters[0]
+            if not task.done():
+                if not event.is_set() and not self.empty():
+                    event.set()
+                break
+            self._getters.popleft()
 
     def __repr__(self) -> str:
         return f"<{type(self).__name__} {self._format()} at {pointer_str(self)}>"
@@ -129,11 +138,27 @@ class AbstractQueue(Generic[T]):
         If the queue is full, wait until a free
         slot is available before adding the item.
         """
-        while self.full():
-            event = Event()
-            self._putters.append((event, cocotb.task.current_task()))
-            await event.wait()
-        self.put_nowait(item)
+        if not self.full():
+            self.put_nowait(item)
+            return
+
+        event = Event()
+        task = cocotb.task.current_task()
+        waiter = (event, task)
+        self._putters.append(waiter)
+        # Task.kill() hands off through the completion callback.
+        completion_callback = task.complete._register(self._wakeup_next_putter)
+        try:
+            # Keep our place if put_nowait() fills the queue before we resume.
+            while self.full():
+                event.clear()
+                await event.wait()
+            self.put_nowait(item)
+        finally:
+            if not task.done():
+                completion_callback.cancel()
+                self._putters.remove(waiter)
+                self._wakeup_next_putter()
 
     def put_nowait(self, item: T) -> None:
         """Put an *item* into the queue without blocking.
@@ -143,18 +168,33 @@ class AbstractQueue(Generic[T]):
         if self.full():
             raise QueueFull()
         self._put(item)
-        self._wakeup_next(self._getters)
+        self._wakeup_next_getter()
 
     async def get(self) -> T:
         """Remove and return an item from the queue.
 
         If the queue is empty, wait until an item is available.
         """
-        while self.empty():
-            event = Event()
-            self._getters.append((event, cocotb.task.current_task()))
-            await event.wait()
-        return self.get_nowait()
+        if not self.empty():
+            return self.get_nowait()
+
+        event = Event()
+        task = cocotb.task.current_task()
+        waiter = (event, task)
+        self._getters.append(waiter)
+        # A killed task exits without resuming this coroutine.
+        completion_callback = task.complete._register(self._wakeup_next_getter)
+        try:
+            # Keep our place if get_nowait() drains the queue before we resume.
+            while self.empty():
+                event.clear()
+                await event.wait()
+            return self.get_nowait()
+        finally:
+            if not task.done():
+                completion_callback.cancel()
+                self._getters.remove(waiter)
+                self._wakeup_next_getter()
 
     def get_nowait(self) -> T:
         """Remove and return an item from the queue.
@@ -165,7 +205,7 @@ class AbstractQueue(Generic[T]):
         if self.empty():
             raise QueueEmpty()
         item = self._get()
-        self._wakeup_next(self._putters)
+        self._wakeup_next_putter()
         return item
 
 

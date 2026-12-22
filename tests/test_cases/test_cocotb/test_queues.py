@@ -11,7 +11,7 @@ import pytest
 
 import cocotb
 from cocotb.queue import LifoQueue, PriorityQueue, Queue, QueueEmpty, QueueFull
-from cocotb.triggers import NullTrigger, gather
+from cocotb.triggers import NullTrigger, Timer, gather
 
 
 @cocotb.test
@@ -136,6 +136,157 @@ async def test_queue_contention(dut):
     assert getter_list == [*range(NUM_PUTTERS), 101]
 
     assert q.qsize() == 0
+
+
+@cocotb.test
+@cocotb.parametrize(cancel_before_wakeup=[True, False])
+async def test_cancelled_getter_passes_wakeup(_, cancel_before_wakeup: bool) -> None:
+    q = Queue[int]()
+    first = cocotb.start_soon(q.get())
+    await Timer(1, "step")
+    second = cocotb.start_soon(q.get())
+    await Timer(1, "step")
+
+    if cancel_before_wakeup:
+        first.cancel()
+        q.put_nowait(1)
+    else:
+        q.put_nowait(1)
+        first.cancel()
+
+    await Timer(1, "step")
+    assert first.cancelled()
+    assert second.result() == 1
+    assert q.empty()
+
+
+@cocotb.test
+@cocotb.parametrize(kill=[False, True])
+async def test_interrupted_getter_keeps_order(_, kill: bool) -> None:
+    q = Queue[int]()
+    getters = [cocotb.start_soon(q.get()) for _ in range(4)]
+    await Timer(1, "step")
+
+    q.put_nowait(0)
+    q.put_nowait(1)
+    assert q.get_nowait() == 0
+    if kill:
+        with pytest.deprecated_call():
+            getters[0].kill()
+    else:
+        getters[0].cancel()
+    await Timer(1, "step")
+    assert getters[1].result() == 1
+
+    q.put_nowait(2)
+    await Timer(1, "step")
+    assert getters[2].result() == 2
+    assert not getters[3].done()
+
+
+@cocotb.test
+async def test_getter_keeps_order_when_queue_drained(_) -> None:
+    q = Queue[int]()
+    first = cocotb.start_soon(q.get())
+    second = cocotb.start_soon(q.get())
+    await Timer(1, "step")
+
+    q.put_nowait(0)
+    assert q.get_nowait() == 0
+    await Timer(1, "step")
+
+    q.put_nowait(1)
+    q.put_nowait(2)
+    await Timer(1, "step")
+    assert first.result() == 1
+    assert second.result() == 2
+
+
+@cocotb.test
+@cocotb.parametrize(cancel_before_wakeup=[True, False])
+async def test_cancelled_putter_passes_wakeup(_, cancel_before_wakeup: bool) -> None:
+    q = Queue[int](maxsize=1)
+    q.put_nowait(0)
+    first = cocotb.start_soon(q.put(1))
+    await Timer(1, "step")
+    second = cocotb.start_soon(q.put(2))
+    await Timer(1, "step")
+
+    if cancel_before_wakeup:
+        first.cancel()
+        q.get_nowait()
+    else:
+        q.get_nowait()
+        first.cancel()
+
+    await Timer(1, "step")
+    assert first.cancelled()
+    assert second.done()
+    assert q.get_nowait() == 2
+
+
+@cocotb.test
+@cocotb.parametrize(kill=[False, True])
+async def test_interrupted_putter_keeps_order(_, kill: bool) -> None:
+    q = Queue[int](maxsize=2)
+    q.put_nowait(-2)
+    q.put_nowait(-1)
+    putters = [cocotb.start_soon(q.put(item)) for item in range(4)]
+    await Timer(1, "step")
+
+    assert q.get_nowait() == -2
+    assert q.get_nowait() == -1
+    q.put_nowait(-1)
+    if kill:
+        with pytest.deprecated_call():
+            putters[0].kill()
+    else:
+        putters[0].cancel()
+    await Timer(1, "step")
+    assert putters[1].result() is None
+
+    assert q.get_nowait() == -1
+    await Timer(1, "step")
+    assert putters[2].result() is None
+    assert not putters[3].done()
+    assert q.get_nowait() == 1
+    assert q.get_nowait() == 2
+
+
+@cocotb.test
+async def test_putter_keeps_order_when_queue_refilled(_) -> None:
+    q = Queue[int](maxsize=2)
+    q.put_nowait(0)
+    q.put_nowait(1)
+    cocotb.start_soon(q.put(2))
+    cocotb.start_soon(q.put(3))
+    await Timer(1, "step")
+
+    assert q.get_nowait() == 0
+    q.put_nowait(0)
+    await Timer(1, "step")
+
+    assert q.get_nowait() == 1
+    assert q.get_nowait() == 0
+    await Timer(1, "step")
+    assert q.get_nowait() == 2
+    assert q.get_nowait() == 3
+
+
+@cocotb.test
+async def test_idle_queues_drop_cancelled_waiters(_) -> None:
+    empty_queue = Queue[int]()
+    full_queue = Queue[int](maxsize=1)
+    full_queue.put_nowait(1)
+    getter = cocotb.start_soon(empty_queue.get())
+    putter = cocotb.start_soon(full_queue.put(2))
+    await Timer(1, "step")
+
+    getter.cancel()
+    putter.cancel()
+    await Timer(1, "step")
+    assert not empty_queue._getters
+    assert not full_queue._putters
 
 
 @cocotb.test()
