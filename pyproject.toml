@@ -337,6 +337,8 @@ dev = [
     # allows running tests and doing coverage reporting manually if desired
     {include-group = "dev_test"},
     {include-group = "coverage_report"},
+    # Optional plots for examples/mixed_signal.
+    "matplotlib",
 ]
 docs = [
     "Sphinx ~= 8.2.0",
@@ -377,8 +379,6 @@ test_common = [
     "pexpect",
     # Needed for leak testing.
     "psutil",
-    # Needed for examples/mixed_signal.
-    "matplotlib",
 ]
 dev_test = [
     {include-group = "test_common"},
