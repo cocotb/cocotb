@@ -1,0 +1,1 @@
+Fixed a hang in :mod:`cocotb.queue` where cancelling a waiting task could leave another task blocked despite an available item or free slot.

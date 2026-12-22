@@ -8,6 +8,7 @@ import collections
 import heapq
 import sys
 from abc import abstractmethod
+from asyncio import CancelledError
 from typing import Generic, Protocol, TypeVar
 
 import cocotb
@@ -131,8 +132,16 @@ class AbstractQueue(Generic[T]):
         """
         while self.full():
             event = Event()
-            self._putters.append((event, cocotb.task.current_task()))
-            await event.wait()
+            waiter = (event, cocotb.task.current_task())
+            self._putters.append(waiter)
+            try:
+                await event.wait()
+            except CancelledError:
+                if not event.is_set():
+                    self._putters.remove(waiter)
+                elif not self.full():
+                    self._wakeup_next(self._putters)
+                raise
         self.put_nowait(item)
 
     def put_nowait(self, item: T) -> None:
@@ -152,8 +161,16 @@ class AbstractQueue(Generic[T]):
         """
         while self.empty():
             event = Event()
-            self._getters.append((event, cocotb.task.current_task()))
-            await event.wait()
+            waiter = (event, cocotb.task.current_task())
+            self._getters.append(waiter)
+            try:
+                await event.wait()
+            except CancelledError:
+                if not event.is_set():
+                    self._getters.remove(waiter)
+                elif not self.empty():
+                    self._wakeup_next(self._getters)
+                raise
         return self.get_nowait()
 
     def get_nowait(self) -> T:
