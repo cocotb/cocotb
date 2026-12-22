@@ -32,15 +32,21 @@ on:
 
 jobs:
   build_release:
-    name: Build distribution on ${{ matrix.os }}
+    name: Build distribution on ${{ matrix.os }} (${{ matrix.arch }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false # Keep going even if one matrix build fails.
       matrix:
-        os:
-          - ubuntu-latest
-          - windows-2022
-          - macos-latest    # ARM64
+        include:
+          - os: ubuntu-latest
+            arch: x86_64
+          - os: ubuntu-latest
+            arch: riscv64
+            qemu: true
+          - os: windows-2022
+            arch: amd64
+          - os: macos-latest
+            arch: arm64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -52,6 +58,11 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Install nox
         run: python3 -m pip install nox nox-uv
+      - name: Set up QEMU
+        if: matrix.qemu
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
+        with:
+          platforms: riscv64
 
       - name: Check release tag against VERSION
         if: github.ref_type == 'tag'
@@ -64,13 +75,15 @@ jobs:
       # cibuildwheel GitHub Action, to make the process easy to reproduce
       # locally.
       - name: Build cocotb release
+        env:
+          CIBW_ARCHS_LINUX: ${{ matrix.os == 'ubuntu-latest' && matrix.arch || 'auto' }}
         run: |
           nox -s release_clean
-          nox -s release_build
+          nox -s ${{ matrix.qemu && 'release_build_wheel' || 'release_build' }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: cocotb-dist-${{ matrix.os }}
+          name: cocotb-dist-${{ matrix.os }}-${{ matrix.arch }}
           path: |
             dist/*.whl
             dist/*.tar.gz

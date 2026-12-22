@@ -213,10 +213,10 @@ required-imports = ["from __future__ import annotations"]
 [tool.cibuildwheel]
 # Build for supported platforms only.
 #
-# - CPython on Linux x86_64 with glibc
+# - CPython on Linux x86_64 and riscv64 with glibc
 # - CPython on Windows x86_64
 # - CPython on macOS arm64
-build = "cp*-manylinux_x86_64 cp*-win_amd64 cp*-macosx_arm64"
+build = "cp*-manylinux_x86_64 cp*-manylinux_riscv64 cp*-win_amd64 cp*-macosx_arm64"
 # cibuildwheel 3.2+ builds CPython 3.14 free-threaded wheels by default.
 # Skip them until cocotb supports the free-threaded ABI.
 skip = "cp3??t-*"
@@ -244,6 +244,16 @@ environment = {CFLAGS = "-O2 -g -flto", CPPFLAGS = "-O2 -g -flto", LDFLAGS = "-O
 # /LTCG Enables LTO which can reduce binary size and improve inlining.
 [tool.cibuildwheel.windows]
 environment = {CL = "/O2 /Z7 /Zo /LTCG"}
+
+[[tool.cibuildwheel.overrides]]
+select = "*-manylinux_riscv64"
+# manylinux_2_39_riscv64 does not preinstall libstdc++.a, which CMakeLists.txt
+# requires for -static-libstdc++ on Linux.
+before-all = "dnf -y install libstdc++-static"
+# Run simulator-agnostic smoke tests inside the container because riscv64 is
+# not part of the native regression-tests.yml matrix.
+test-requires = ["pytest>=8.4", "pexpect"]
+test-command = "cocotb-config --version && pytest -v -k 'not simulator_required' {project}/tests/pytest"
 
 [tool.pytest.ini_options]
 # Note: Do *not* add files within the cocotb/ tree here. Add them to the
