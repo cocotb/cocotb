@@ -279,6 +279,31 @@ def test_ghdl_build_cwd(tmp_path):
 
 
 @pytest.mark.skipif(
+    sim != "ghdl", reason="Skipping test because it is only for the GHDL simulator"
+)
+def test_ghdl_build_args(tmp_path):
+    parameters = {"WIDTH_IN": "8", "WIDTH_OUT": "16"}
+
+    runner = get_runner(sim)
+    runner.build(
+        sources=[runner_design_dir / "runner.vhdl"],
+        hdl_toplevel="runner",
+        parameters=parameters,
+        build_args=["--std=08"],
+        build_dir=tmp_path,
+    )
+
+    results_xml = runner.test(
+        hdl_toplevel="runner",
+        test_module="test_runner",
+        extra_env=parameters,
+        build_dir=tmp_path,
+    )
+
+    assert results_xml.is_file()
+
+
+@pytest.mark.skipif(
     sim != "nvc", reason="Skipping test because it is only for the NVC simulator"
 )
 def test_nvc_verilog_build(tmp_path):
