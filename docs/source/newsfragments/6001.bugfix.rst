@@ -1,0 +1,1 @@
+Fixed :ref:`combine_results <combine-results>` so merged testsuites report the ``tests``, ``failures``, ``errors``, and ``skipped`` counts from all their test cases.
