@@ -21,6 +21,7 @@ def ghdl_commands(monkeypatch):
         if "COCOTB_RESULTS_FILE" in self.env:
             Path(self.env["COCOTB_RESULTS_FILE"]).write_text(RESULTS)
 
+    monkeypatch.delenv("SIM_CMD_PREFIX", raising=False)
     monkeypatch.setattr(Ghdl, "_simulator_in_path", lambda self: None)
     monkeypatch.setattr(Ghdl, "_execute", execute)
     return commands
@@ -38,6 +39,7 @@ def run(version, tmp_path, monkeypatch, build_toplevel="top", test_toplevel="top
     runner.test(
         hdl_toplevel=test_toplevel,
         test_module="test_top",
+        gpi_interfaces=["vpi"],
         test_args=["--std=08"],
         build_dir=tmp_path / "build",
         test_dir=tmp_path / "test",
@@ -55,8 +57,23 @@ def run(version, tmp_path, monkeypatch, build_toplevel="top", test_toplevel="top
 def test_ghdl_commands_jit(version, tmp_path, monkeypatch, ghdl_commands):
     run(version, tmp_path, monkeypatch)
     build_dir = tmp_path / "build"
-    _, make, test = ghdl_commands
-    assert "-o" not in make
+    analyze, make, test = ghdl_commands
+    assert analyze[:5] == [
+        "ghdl",
+        "-i",
+        "--work=top",
+        "--std=08",
+        f"--workdir={build_dir}",
+    ]
+    assert make == [
+        "ghdl",
+        "-m",
+        "--work=top",
+        "--std=08",
+        f"--workdir={build_dir}",
+        f"-P{build_dir}",
+        "top",
+    ]
     assert test[:2] == ["ghdl", "-r"]
     assert test[2:7] == [
         "--work=top",
@@ -85,9 +102,27 @@ def test_ghdl_commands_executable(
     version, build_toplevel, test_toplevel, tmp_path, monkeypatch, ghdl_commands
 ):
     run(version, tmp_path, monkeypatch, build_toplevel, test_toplevel)
-    executable = str(tmp_path / "build" / "top")
-    _, make, test = ghdl_commands
-    assert make[-3:] == ["-o", executable, build_toplevel]
+    build_dir = tmp_path / "build"
+    executable = str(build_dir / "top")
+    analyze, make, test = ghdl_commands
+    assert analyze[:5] == [
+        "ghdl",
+        "-i",
+        "--work=top",
+        "--std=08",
+        f"--workdir={build_dir}",
+    ]
+    assert make == [
+        "ghdl",
+        "-m",
+        "--work=top",
+        "--std=08",
+        f"--workdir={build_dir}",
+        f"-P{build_dir}",
+        "-o",
+        executable,
+        build_toplevel,
+    ]
     assert test[0] == executable
     assert test[1].startswith("--vpi=")
     assert "--std=08" not in test
