@@ -1520,6 +1520,13 @@ class Ghdl(Runner):
 
     def _is_mcode_backend(self) -> bool:
         """Is GHDL using the mcode backend?"""
+        return "mcode" in self._version()
+
+    def _is_jit_backend(self) -> bool:
+        version = self._version()
+        return "mcode" in version or "JIT" in version
+
+    def _version(self) -> str:
         result = subprocess.run(
             ["ghdl", "--version"],
             check=True,
@@ -1527,7 +1534,10 @@ class Ghdl(Runner):
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
         )
-        return "mcode" in result.stdout
+        return result.stdout
+
+    def _executable(self, hdl_toplevel: str) -> Path:
+        return self.build_dir / hdl_toplevel.lower()
 
     def _use_external_viewer(self) -> bool:
         return True
@@ -1563,20 +1573,27 @@ class Ghdl(Runner):
 
         cmds = [
             ["ghdl", "-i"]
-            + [f"--work={self.hdl_library}", f"--workdir={self.build_dir}"]
+            + [f"--work={self.hdl_library}"]
             + [arg.value for arg in self._build_args]
+            + [f"--workdir={self.build_dir}"]
             + [str(source.value) for source in sources]
         ]
 
         if self.hdl_toplevel is not None:
+            output = (
+                []
+                if self._is_jit_backend()
+                else ["-o", str(self._executable(self.hdl_toplevel))]
+            )
             cmds += [
                 [
                     "ghdl",
                     "-m",
                     f"--work={self.hdl_library}",
+                    *(arg.value for arg in self._build_args),
                     f"--workdir={self.build_dir}",
                     f"-P{self.build_dir}",
-                    *(arg.value for arg in self._build_args),
+                    *output,
                     self.hdl_toplevel,
                 ]
             ]
@@ -1616,14 +1633,22 @@ class Ghdl(Runner):
 
             ghdl_run_args.append(f"--time-resolution={ghdl_time_resolution}")
 
+        if self._is_jit_backend():
+            run_cmd = [
+                "ghdl",
+                "-r",
+                f"--work={self.hdl_toplevel_library}",
+                *ghdl_run_args,
+                f"--workdir={self.build_dir}",
+                f"-P{self.build_dir}",
+                self.sim_hdl_toplevel,
+            ]
+        else:
+            run_cmd = [str(self._executable(self.sim_hdl_toplevel))]
+
         cmds = [
             self._get_sim_cmd_prefix()
-            + ["ghdl", "--elab-run"]
-            + [f"--work={self.hdl_toplevel_library}"]
-            + [f"--workdir={self.build_dir}", f"-P{self.build_dir}"]
-            + [arg.value for arg in self._build_args]
-            + ghdl_run_args
-            + [self.sim_hdl_toplevel]
+            + run_cmd
             + ["--vpi=" + cocotb_tools.config.lib_entry("vpi", "ghdl")]
             + self.plusargs
             + self._get_parameter_options(self.parameters)
