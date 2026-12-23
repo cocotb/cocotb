@@ -108,6 +108,8 @@ gpi_objtype to_gpi_objtype(int32_t vpitype, int num_elements, bool is_vector) {
             return GPI_REAL;
 
         case vpiInterfaceArray:
+            return GPI_GENARRAY;
+
         case vpiRegArray:
         case vpiNetArray:
         case vpiGenScopeArray:
@@ -766,22 +768,27 @@ GpiObjHdl *VpiImpl::get_child_by_index(int32_t index, GpiObjHdl *parent) {
     gpi_objtype obj_type = parent->get_type();
 
     if (obj_type == GPI_GENARRAY) {
-        snprintf(buff, 14, "[%d]", index);
+        if (dynamic_cast<VpiArrayObjHdl *>(parent)) {
+            new_hdl = vpi_handle_by_index(vpi_hdl, index);
+        } else {
+            snprintf(buff, 14, "[%d]", index);
 
-        LOG_DEBUG("VPI: Get child at index %d of parent '%s' (pseudo-region)",
-                  index, parent->get_name_str());
+            LOG_DEBUG(
+                "VPI: Get child at index %d of parent '%s' (pseudo-region)",
+                index, parent->get_name_str());
 
-        std::string idx = buff;
-        // Array ports must be indexed in the formal namespace. Other
-        // pseudo-regions can be reached through a referenced interface.
-        bool array_port = vpi_get(vpiType, vpi_hdl) == vpiInterfaceArray;
-        std::string hdl_name =
-            (array_port ? parent->get_fullname() : get_actual_path(parent)) +
-            idx;
-        std::vector<char> writable(hdl_name.begin(), hdl_name.end());
-        writable.push_back('\0');
+            std::string idx = buff;
+            // Array ports must be indexed in the formal namespace. Other
+            // pseudo-regions can be reached through a referenced interface.
+            bool array_port = vpi_get(vpiType, vpi_hdl) == vpiInterfaceArray;
+            std::string hdl_name = (array_port ? parent->get_fullname()
+                                               : get_actual_path(parent)) +
+                                   idx;
+            std::vector<char> writable(hdl_name.begin(), hdl_name.end());
+            writable.push_back('\0');
 
-        new_hdl = vpi_handle_by_name(&writable[0], NULL);
+            new_hdl = vpi_handle_by_name(&writable[0], NULL);
+        }
     } else if (obj_type == GPI_LOGIC_ARRAY || obj_type == GPI_ARRAY ||
                obj_type == GPI_STRING || obj_type == GPI_PACKED_ARRAY) {
         new_hdl = vpi_handle_by_index(vpi_hdl, index);
