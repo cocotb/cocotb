@@ -101,39 +101,54 @@ def combine_results(
     directories: Iterable[Path], input_filename: str = _DEFAULT_INPUT_FILENAME
 ) -> Results:
     """Collect and merge XML results from *directories* that match *input_filename*."""
-    results = Results()
-
+    testsuites_by_name: dict[str | None, list[ET.Element]] = {}
     input_pattern = re.compile(input_filename)
 
+    # Find all results XML files and group their testsuites by their name
     for directory in directories:
         log.debug("Searching in %s for results XML files.", directory)
         for fname in _find_all(input_pattern, directory):
             log.debug("Reading file %s.", fname)
             tree = ET.parse(fname)
-            for ts in tree.iter("testsuite"):
-                log.debug("Testsuite name: %r", ts.get("name"))
-                for existing in results.testsuites:
-                    if existing.get("name") == ts.get("name"):
-                        log.debug(
-                            "Testsuite already exists in combined results. Extending it."
-                        )
-                        existing.extend(list(ts))
-                        break
-                else:
-                    log.debug(
-                        "Testsuite does not already exist in combined results. Adding it."
-                    )
-                    results.testsuites.append(ts)
+            for testsuite in tree.iter("testsuite"):
+                name = testsuite.get("name")
+                testsuites_by_name.setdefault(name, []).append(testsuite)
 
+    # Merge testsuites with the same name into a single testsuite and update the counts
+    results = Results()
+    for name, suites in testsuites_by_name.items():
+        testsuite = suites[0]
+        if len(suites) > 1:
+            log.debug("Merging %d testsuites named %r.", len(suites), name)
+            for other_suite in suites[1:]:
+                testsuite.extend(other_suite)
+
+            test_count = 0
+            failure_count = 0
+            error_count = 0
+            skipped_count = 0
+            for testcase in testsuite.iter("testcase"):
+                test_count += 1
+                failure_count += testcase.find("failure") is not None
+                error_count += testcase.find("error") is not None
+                skipped_count += testcase.find("skipped") is not None
+
+            testsuite.set("tests", str(test_count))
+            testsuite.set("failures", str(failure_count))
+            testsuite.set("errors", str(error_count))
+            testsuite.set("skipped", str(skipped_count))
+        results.testsuites.append(testsuite)
+
+    # Count the total number of testsuites and testcases, and collect failed testcases for reporting
     results.testsuite_count = len(results.testsuites)
     for testsuite in results.testsuites:
+        name = testsuite.get("name")
         for testcase in testsuite.iter("testcase"):
-            test_result = (testsuite.get("name"), testcase)
+            failed = testcase.find("failure") is not None
+            errored = testcase.find("error") is not None
+            test_result = (name, testcase)
             results.testcases.append(test_result)
-            if (
-                testcase.find("failure") is not None
-                or testcase.find("error") is not None
-            ):
+            if failed or errored:
                 results.failed_testcases.append(test_result)
     results.testcase_count = len(results.testcases)
     return results
