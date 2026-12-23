@@ -23,6 +23,7 @@ import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping, Sequence
 from contextlib import suppress
+from functools import cached_property
 from itertools import chain
 from pathlib import Path
 from typing import (
@@ -1520,12 +1521,12 @@ class Ghdl(Runner):
 
     def _is_mcode_backend(self) -> bool:
         """Is GHDL using the mcode backend?"""
-        return "mcode" in self._version()
+        return "mcode" in self._version
 
     def _is_jit_backend(self) -> bool:
-        version = self._version()
-        return "mcode" in version or "JIT" in version
+        return "mcode" in self._version or "JIT" in self._version
 
+    @cached_property
     def _version(self) -> str:
         result = subprocess.run(
             ["ghdl", "--version"],
@@ -1537,7 +1538,7 @@ class Ghdl(Runner):
         return result.stdout
 
     def _executable(self, hdl_toplevel: str) -> Path:
-        return self.build_dir / hdl_toplevel.lower()
+        return self.build_dir / hdl_toplevel.rpartition(".")[2].lower()
 
     def _use_external_viewer(self) -> bool:
         return True
