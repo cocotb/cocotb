@@ -1,1 +1,0 @@
-With the LLVM and GCC backends of GHDL, :meth:`Runner.test() <cocotb_tools.runner.Runner.test>` now starts the elaborated executable in *build_dir* by its path and ignores *test_args*. Previously, it ran ``ghdl -r`` with the *test_args*. Use *plusargs* to pass simulation options.
