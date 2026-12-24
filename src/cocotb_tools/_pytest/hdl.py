@@ -117,6 +117,9 @@ class HDL:
         self.build_args: MutableSequence[str | VHDL | Verilog] = []
         """Extra build arguments for the simulator."""
 
+        self.elab_args: MutableSequence[str] = []
+        """Arguments for elaborating the toplevel."""
+
         self.toplevel: str | None = None
         """Name of the HDL toplevel module."""
 
@@ -156,9 +159,6 @@ class HDL:
 
         self.seed: str | int | None = option.cocotb_seed
         """A specific random seed to use."""
-
-        self.elab_args: MutableSequence[str] = []
-        """A list of elaboration arguments for the simulator."""
 
         self.test_args: MutableSequence[str] = []
         """A list of extra arguments for the simulator."""
@@ -232,6 +232,8 @@ class HDL:
         waves: bool = False,
         build_dir: PathLike | None = None,
         cwd: PathLike | None = None,
+        *,
+        elab_args: Sequence[str] | None = None,
     ) -> None:
         """Build HDL design.
 
@@ -253,6 +255,10 @@ class HDL:
 
             build_args:
                 Extra build arguments for the simulator.
+
+            elab_args:
+                Arguments for elaborating the toplevel.
+                Simulators that elaborate during :meth:`test` use these if not overridden in the call to :meth:`test`.
 
             toplevel:
                 Name of the HDL toplevel module.
@@ -288,8 +294,11 @@ class HDL:
         build_dir = build_dir or self.build_dir
         Path(build_dir).mkdir(0o755, parents=True, exist_ok=True)
 
-        # Allow to extend build, elab, test and + arguments from cli and configs
+        # Allow to extend build and elab arguments from cli and configs
         build_args = (build_args or self.build_args) + option.cocotb_build_args
+        if elab_args is not None:
+            self.elab_args = list(elab_args)
+        elab_args = [*self.elab_args, *option.cocotb_elab_args]
         includes = (includes or self.includes) + option.cocotb_includes
 
         # Allow to override HDL parameters/generics, environment variables and defines from cli and configs
@@ -303,6 +312,7 @@ class HDL:
             defines=defines,
             parameters=parameters,
             build_args=build_args,
+            elab_args=elab_args,
             hdl_toplevel=toplevel or self.toplevel or None,
             always=always or self.always,
             build_dir=build_dir,
@@ -359,7 +369,9 @@ class HDL:
                 A specific random seed to use.
 
             elab_args:
-                A list of elaboration arguments for the simulator.
+                Arguments for elaborating the toplevel.
+                If the simulator elaborates during this run, use these instead of the ``elab_args`` from :meth:`build`;
+                otherwise, this has no effect.
 
             test_args:
                 A list of extra arguments for the simulator.
@@ -402,8 +414,10 @@ class HDL:
         test_dir = test_dir or self.test_dir
         Path(test_dir).mkdir(0o755, parents=True, exist_ok=True)
 
-        # Allow to extend build, elab, test and + arguments from cli and configs
-        elab_args = (elab_args or self.elab_args) + option.cocotb_elab_args
+        # Allow to extend elab, test and + arguments from cli and configs
+        if elab_args is not None:
+            self.elab_args = list(elab_args)
+        elab_args = [*self.elab_args, *option.cocotb_elab_args]
         test_args = (test_args or self.test_args) + option.cocotb_test_args
         plusargs = (plusargs or self.plusargs) + option.cocotb_plusargs
         pre_cmd = (pre_cmd or self.pre_cmd) + option.cocotb_pre_cmd
