@@ -1,0 +1,1 @@
+The GHDL runner now passes the *test_args* of :meth:`Runner.test() <cocotb_tools.runner.Runner.test>` only to the simulation, so they can contain options such as ``--assert-level=error``. Options such as ``--std=08``, which were previously necessary in both *build_args* and *test_args* with some GHDL backends, must now be only in *build_args*.

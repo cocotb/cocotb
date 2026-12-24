@@ -41,7 +41,7 @@ def test_matrix_multiplier_runner():
 
         if sim in ["questa", "modelsim", "riviera", "activehdl"]:
             build_args = ["-2008"]
-        elif sim == "nvc":
+        elif sim in ("nvc", "ghdl"):
             build_args = ["--std=08"]
     else:
         raise ValueError(
@@ -49,9 +49,7 @@ def test_matrix_multiplier_runner():
         )
 
     extra_args = []
-    if sim == "ghdl":
-        extra_args = ["--std=08"]
-    elif sim == "xcelium":
+    if sim == "xcelium":
         extra_args = ["-v200x"]
 
     parameters = {
