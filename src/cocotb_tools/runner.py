@@ -227,6 +227,7 @@ class Runner(ABC):
             else get_abs_path("sim_build")
         )
         self.parameters: Mapping[str, object] = {}
+        self._build_args: list[_ValueAndOptionalTag] = []
         self.elab_args: list[str] = []
         self._wave_file: Path | None = None
 
@@ -1523,6 +1524,10 @@ class Ghdl(Runner):
     .. admonition:: Simulator-specific Usage
 
        * Does not support the ``pre_cmd`` argument to :meth:`~Runner.test`.
+       * The mcode and LLVM JIT backends elaborate in :meth:`~Runner.test`, and use the
+         ``build_args`` from :meth:`~Runner.build` again.
+       * Pass simulation options such as ``--assert-level=error`` in ``test_args``.
+         Pass other options such as ``--std=08`` in ``build_args`` or ``elab_args``.
     """
 
     supported_gpi_interfaces: ClassVar[dict[str, list[str]]] = {"vhdl": ["vpi"]}
@@ -1536,10 +1541,6 @@ class Ghdl(Runner):
     def _simulator_in_path(self) -> None:
         if shutil.which("ghdl") is None:
             raise SystemExit("ERROR: ghdl executable not found!")
-
-    def _is_mcode_backend(self) -> bool:
-        """Is GHDL using the mcode backend?"""
-        return "mcode" in self._version
 
     def _is_jit_backend(self) -> bool:
         return "mcode" in self._version or "JIT" in self._version
@@ -1590,6 +1591,15 @@ class Ghdl(Runner):
                     f"{type(self).__qualname__} only supports VHDL. build_args {arg.value!r} will not be applied."
                 )
 
+        # JIT backends use the build_args again in the test_dir, so relative library
+        # paths must not depend on the current directory.
+        self.build_args = [
+            f"-P{get_abs_path(Path(self.cwd) / arg[2:].removeprefix('='))}"
+            if arg.startswith("-P")
+            else arg
+            for arg in self.build_args
+        ]
+
         cmds = [
             ["ghdl", "-i"]
             + [f"--work={self.hdl_library}"]
@@ -1599,7 +1609,8 @@ class Ghdl(Runner):
         ]
 
         if self.hdl_toplevel is not None:
-            # JIT backends elaborate again in test(), which passes the elab_args.
+            # For JIT backends, -m analyzes the design units. test() passes
+            # elab_args to -r, which elaborates and runs the design.
             elab_args = [] if self._is_jit_backend() else self.elab_args
             output = (
                 []
@@ -1626,18 +1637,11 @@ class Ghdl(Runner):
         if self.pre_cmd is not None:
             raise RuntimeError("pre_cmd is not implemented for GHDL.")
 
-        ghdl_run_args = list(self.test_args)
-        if self._is_jit_backend():
-            ghdl_run_args = self.elab_args + ghdl_run_args
+        ghdl_run_args = self.build_args + self.elab_args
 
-        if self._is_mcode_backend() and self.timescale:
+        if self._is_jit_backend() and self.timescale:
+            # GHDL accepts --time-resolution before the top-level unit.
             _, precision = self.timescale
-            # Convert the time precision to a format string supported by GHDL,
-            # if possible.
-            # GHDL only supports setting the time precision if the mcode backend
-            # is used, using the --time-resolution argument causes GHDL to error
-            # out otherwise.
-            # https://ghdl.github.io/ghdl/using/InvokingGHDL.html#cmdoption-ghdl-time-resolution
             if precision == "1fs":
                 ghdl_time_resolution = "fs"
             elif precision == "1ps":
@@ -1674,6 +1678,7 @@ class Ghdl(Runner):
             self._get_sim_cmd_prefix()
             + run_cmd
             + ["--vpi=" + cocotb_tools.config.lib_entry("vpi", "ghdl")]
+            + self.test_args
             + self.plusargs
             + self._get_parameter_options(self.parameters)
             + ([f"--wave={self._waves_file()}"] if self.waves or self.gui else [])
