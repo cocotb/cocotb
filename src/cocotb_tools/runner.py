@@ -23,6 +23,7 @@ import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping, Sequence
 from contextlib import suppress
+from functools import cached_property
 from itertools import chain
 from pathlib import Path
 from typing import (
@@ -1520,6 +1521,13 @@ class Ghdl(Runner):
 
     def _is_mcode_backend(self) -> bool:
         """Is GHDL using the mcode backend?"""
+        return "mcode" in self._version
+
+    def _is_jit_backend(self) -> bool:
+        return "mcode" in self._version or "JIT" in self._version
+
+    @cached_property
+    def _version(self) -> str:
         result = subprocess.run(
             ["ghdl", "--version"],
             check=True,
@@ -1527,7 +1535,10 @@ class Ghdl(Runner):
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
         )
-        return "mcode" in result.stdout
+        return result.stdout
+
+    def _executable(self, hdl_toplevel: str) -> Path:
+        return self.build_dir / hdl_toplevel.rpartition(".")[2].lower()
 
     def _use_external_viewer(self) -> bool:
         return True
@@ -1565,16 +1576,25 @@ class Ghdl(Runner):
             ["ghdl", "-i"]
             + [f"--work={self.hdl_library}"]
             + [arg.value for arg in self._build_args]
+            + [f"--workdir={self.build_dir}"]
             + [str(source.value) for source in sources]
         ]
 
         if self.hdl_toplevel is not None:
+            output = (
+                []
+                if self._is_jit_backend()
+                else ["-o", str(self._executable(self.hdl_toplevel))]
+            )
             cmds += [
                 [
                     "ghdl",
                     "-m",
                     f"--work={self.hdl_library}",
                     *(arg.value for arg in self._build_args),
+                    f"--workdir={self.build_dir}",
+                    f"-P{self.build_dir}",
+                    *output,
                     self.hdl_toplevel,
                 ]
             ]
@@ -1614,12 +1634,22 @@ class Ghdl(Runner):
 
             ghdl_run_args.append(f"--time-resolution={ghdl_time_resolution}")
 
+        if self._is_jit_backend():
+            run_cmd = [
+                "ghdl",
+                "-r",
+                f"--work={self.hdl_toplevel_library}",
+                *ghdl_run_args,
+                f"--workdir={self.build_dir}",
+                f"-P{self.build_dir}",
+                self.sim_hdl_toplevel,
+            ]
+        else:
+            run_cmd = [str(self._executable(self.sim_hdl_toplevel))]
+
         cmds = [
             self._get_sim_cmd_prefix()
-            + ["ghdl", "-r"]
-            + [f"--work={self.hdl_toplevel_library}"]
-            + ghdl_run_args
-            + [self.sim_hdl_toplevel]
+            + run_cmd
             + ["--vpi=" + cocotb_tools.config.lib_entry("vpi", "ghdl")]
             + self.plusargs
             + self._get_parameter_options(self.parameters)
