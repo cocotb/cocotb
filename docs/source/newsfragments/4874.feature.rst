@@ -1,1 +1,1 @@
-Added ``start_high`` argument support to :class:`.Clock` constructor.
+Added ``start_high`` argument support to :class:`~cocotb.clock.Clock` constructor.
