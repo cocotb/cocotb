@@ -353,13 +353,12 @@ def dev_coverage_report(session: nox.Session) -> None:
     session.run("coverage", "xml", "-o", str(coverage_python_xml))
     assert coverage_python_xml.is_file()
 
+    # Clang creates lambda names incrementally, so between different ifdef's
+    # the lambda naming changes and merges become not possible. This option
+    # prevents the issue.
+    gcovr_args = ["--merge-mode-functions=separate"]
     if session.posargs:
-        gcov_executable_args = [
-            "--gcov-executable",
-            session.posargs[0],
-        ]
-    else:
-        gcov_executable_args = []
+        gcovr_args.extend(["--gcov-executable", session.posargs[0]])
     coverage_cpp_xml = Path(".cpp_coverage.xml")
     session.run(
         "gcovr",
@@ -367,7 +366,7 @@ def dev_coverage_report(session: nox.Session) -> None:
         "--output",
         str(coverage_cpp_xml),
         ".",
-        *gcov_executable_args,
+        *gcovr_args,
     )
     assert coverage_cpp_xml.is_file()
 
@@ -384,7 +383,7 @@ def dev_coverage_report(session: nox.Session) -> None:
         "gcovr",
         "--print-summary",
         "--txt",
-        *gcov_executable_args,
+        *gcovr_args,
     )
 
 

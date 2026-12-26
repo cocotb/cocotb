@@ -1,0 +1,1 @@
+Fixed the GHDL runner failing when the *test_dir* passed to :meth:`Runner.test() <cocotb_tools.runner.Runner.test>` is not the *build_dir*.
