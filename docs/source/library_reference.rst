@@ -367,8 +367,8 @@ Task Management
 
 .. autofunction:: current_task
 
-Bridging through non-`async` code
----------------------------------
+Bridging through non-``async`` code
+-----------------------------------
 
 .. autofunction:: bridge
 

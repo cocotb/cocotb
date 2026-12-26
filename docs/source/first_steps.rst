@@ -72,7 +72,7 @@ In that Makefile the following make variables must be specified:
 * :make:var:`TOPLEVEL_LANG`: The language of the toplevel module or entity (``verilog`` in our case).
 * :make:var:`VERILOG_SOURCES` and/or :make:var:`VHDL_SOURCES`: The design source files.
 * :envvar:`COCOTB_TOPLEVEL`: The toplevel module or entity to instantiate (``counter`` in our case).
-* :envvar:`COCOTB_TEST_MODULES`: The Python modules that contain our cocotb tests (the file containing the test without the `.py` extension, ``counter_tests`` in our case).
+* :envvar:`COCOTB_TEST_MODULES`: The Python modules that contain our cocotb tests (the file containing the test without the ``.py`` extension, ``counter_tests`` in our case).
 * :make:var:`WAVES` (optional): Enables waveform dumping.
 
 Following the variable definitions is the line
@@ -341,7 +341,7 @@ Concurrency
 -----------
 
 While that test is great and all, running the clock in the main test prevents us from doing anything else!
-So let's run that clock in a :term:`Task <task>` `concurrent` to the main test coroutine.
+So let's run that clock in a :term:`Task <task>` *concurrent* to the main test coroutine.
 This means that the clock will be running independently "at the same time" as the main test coroutine, freeing up our test coroutine to do other things.
 
 .. note::

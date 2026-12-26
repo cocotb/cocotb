@@ -261,7 +261,7 @@ Manual PR Backport
 
 The most convenient way to backport a PR is using the `Backport CLI Tool <https://github.com/sorenlouv/backport/>`_, which also powers the automated backport process.
 
-1. Install `npx` on your machine.
+1. Install ``npx`` on your machine.
 2. Configure authentication for Backport, as described at `in their documentation <https://github.com/sorenlouv/backport/blob/main/docs/config-file-options.md#global-config-backportconfigjson>`_.
 3. In the *master* branch of the cocotb source tree run ``npx backport --pr MY_SOURCE_PR``.
 

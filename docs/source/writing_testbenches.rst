@@ -12,7 +12,7 @@ cocotb uses Python's :mod:`logging` library, with the configuration described in
 ``cocotb.log.info`` is a good stand-in for :func:`print`,
 but user are encouraged to create their own loggers and logger hierarchy by calling :func:`logging.getLogger` and/or :meth:`.Logger.getChild`.
 
-Logging functions `only` log messages, they do not cause the test to fail.
+Logging functions *only* log messages, they do not cause the test to fail.
 See :ref:`passing_and_failing_tests` for more information on how to fail a test.
 
 .. code-block:: python
@@ -350,16 +350,16 @@ to describe the exact conditions under which a test should be skipped or have re
 Passing and failing tests
 =========================
 
-When cocotb tests complete execution, they have either `passed` or `failed`.
+When cocotb tests complete execution, they have either *passed* or *failed*.
 
 In general, if the main test coroutine completes without raising an :exc:`!Exception`,
 or if the test coroutine or any running :class:`~cocotb.task.Task` calls :func:`cocotb.pass_test`,
-the test is considered to have `passed`.
+the test is considered to have *passed*.
 Also, if the main test coroutine raises a :exc:`~asyncio.CancelledError`,
 or is :keyword:`await`\ ing a :class:`!Task` that is cancelled and does not handle it (or re-raises it),
-the test will end immediately but it will have `passed`.
+the test will end immediately but it will have *passed*.
 
-Below are examples of `passing` tests.
+Below are examples of *passing* tests.
 
 .. code-block:: python
 
@@ -393,11 +393,11 @@ A passing test will print the following output.
 
     0.00ns INFO     Test Passed: test
 
-A cocotb test is considered to have `failed` if the test coroutine or any running :class:`~cocotb.task.Task`
+A cocotb test is considered to have *failed* if the test coroutine or any running :class:`~cocotb.task.Task`
 fails an :keyword:`assert` statement, fails :func:`pytest.raises` or :func:`pytest.warns` checks,
 or raises any other :exc:`!Exception` besides :exc:`!CancelledError`.
 
-Below are examples of `failed` tests that failed assertion statements.
+Below are examples of *failed* tests that failed assertion statements.
 
 .. code-block:: python
 
@@ -426,7 +426,7 @@ For example, see the output for the first test from above.
                         assert 1 > 2, "Testing the obvious"
                     AssertionError: Testing the obvious
 
-Below are examples of `failed` tests that raised an :exc:`!Exception`.
+Below are examples of *failed* tests that raised an :exc:`!Exception`.
 
 .. code-block:: python
 
