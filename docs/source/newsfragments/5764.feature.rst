@@ -1,1 +1,1 @@
-Added the ``size`` property to :class:`.LogicObject`, :class:`.LogicArrayObject`, :class:`.PackedObject`, :class:`.IntegerObject`, and :class:`.EnumObject`, which returns the number of bits in the simulation object.
+Added the ``size`` property to :class:`~cocotb.handle.LogicObject`, :class:`~cocotb.handle.LogicArrayObject`, :class:`~cocotb.handle.PackedObject`, :class:`~cocotb.handle.IntegerObject`, and :class:`~cocotb.handle.EnumObject`, which returns the number of bits in the simulation object.
