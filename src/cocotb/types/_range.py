@@ -178,8 +178,13 @@ class Range(Sequence[int]):
         if start is not None or stop is not None:
             if start is None:
                 start = 0
+            elif start < 0:
+                raise ValueError("start must be non-negative")
             if stop is None:
                 stop = len(self)
+            elif stop < 0:
+                # A stop before the first offset gives an empty search.
+                stop = 0
             return super().index(value, start, stop)
         return self._range.index(value)
 

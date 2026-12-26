@@ -273,10 +273,15 @@ def test_index() -> None:
         r.index(3, 10, 5)
     with pytest.raises(ValueError):
         r.index(3, 10)
-    # start is before start of range, will always find
+    # start is at the first offset
     assert r.index(3, 0, 10) == 2
     # stop is past end of range, will always find
     assert r.index(3, 0, 10) == 2
     # stop is before start of range, will never find
     with pytest.raises(ValueError):
         r.index(3, 0, -10)
+    # negative bounds do not count from the end
+    with pytest.raises(ValueError):
+        r.index(3, None, -1)
+    with pytest.raises(ValueError, match="start must be non-negative"):
+        r.index(5, -1)
