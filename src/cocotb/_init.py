@@ -12,8 +12,6 @@ import random
 import time
 import warnings
 from pathlib import Path
-from types import SimpleNamespace
-from typing import cast
 
 import cocotb
 import cocotb._profiling
@@ -81,27 +79,13 @@ def _process_plusargs() -> None:
 def _process_packages() -> None:
     pkg_dict = {}
 
-    import cocotb.simulator  # noqa: PLC0415
-
     pkgs = cocotb.simulator.package_iterate()
-    if pkgs is None:
-        cocotb.packages = SimpleNamespace()
-        return
+    if pkgs is not None:
+        for pkg in pkgs:
+            handle = cocotb.handle._make_sim_object(pkg)
+            pkg_dict[handle._name] = handle
 
-    for pkg in pkgs:
-        handle = cast(
-            "cocotb.handle.HierarchyObject", cocotb.handle._make_sim_object(pkg)
-        )
-        name = handle._name
-
-        # Icarus doesn't support named access to package objects:
-        # https://github.com/steveicarus/iverilog/issues/1038
-        # so we cannot lazily create handles
-        if cocotb.SIM_NAME == "Icarus Verilog":
-            handle._discover_all()
-        pkg_dict[name] = handle
-
-    cocotb.packages = SimpleNamespace(**pkg_dict)
+    cocotb.packages = cocotb._PackageNamespace(**pkg_dict)
 
 
 def _get_package_path(pkg: str) -> Path:

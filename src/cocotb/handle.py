@@ -333,6 +333,10 @@ class _HierarchyObjectBase(SimHandleBase, Generic[KeyType]):
         # try to get value from GPI
         new_handle = self._get_handle_by_key(key, discovery_method)
         if new_handle is None:
+            if discovery_method is GPIDiscovery.AUTO and self._type == "GPI_PACKAGE":
+                # Some simulators expose package members only through iteration.
+                self._discover_all()
+                return self._sub_handles.get(key)
             return None
 
         # if successful, construct and cache

@@ -1,0 +1,1 @@
+Make VHDL packages available in :data:`cocotb.packages` on simulators that support package discovery through VHPI.

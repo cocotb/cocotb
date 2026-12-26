@@ -458,6 +458,11 @@ GpiObjHdl *VhpiImpl::create_gpi_obj_from_handle(vhpiHandleT new_hdl,
             break;
         }
 
+        case vhpiPackInstK: {
+            gpi_type = GPI_PACKAGE;
+            break;
+        }
+
         case vhpiRootInstK:
         case vhpiIfGenerateK:
         case vhpiForGenerateK:
@@ -592,14 +597,14 @@ GpiObjHdl *VhpiImpl::get_child_by_name(const std::string &name,
                                        GpiObjHdl *parent) {
     vhpiHandleT vhpi_hdl = parent->get_handle<vhpiHandleT>();
 
-    vhpiHandleT new_hdl;
     bool owns_handle = true;
+    bool package_scope =
+        parent->get_type() == GPI_PACKAGE && parent->is_this_impl(this);
     std::string fq_name = fully_qualified_name(name, parent);
 
-    std::vector<char> writable(fq_name.begin(), fq_name.end());
-    writable.push_back('\0');
-
-    new_hdl = vhpi_handle_by_name(&writable[0], NULL);
+    vhpiHandleT new_hdl = package_scope
+                              ? vhpi_handle_by_name(name.c_str(), vhpi_hdl)
+                              : vhpi_handle_by_name(fq_name.c_str(), nullptr);
 
     /* The fallbacks below iterate over the parent, which is only possible if
      * the parent is from this implementation: the parent's handle is not a
@@ -631,7 +636,7 @@ GpiObjHdl *VhpiImpl::get_child_by_name(const std::string &name,
                 vhpi_release_handle(new_hdl);
             }
         }
-    } else if (new_hdl == NULL) {
+    } else if (new_hdl == NULL && !package_scope) {
         /* If not found, check to see if the name of a generate loop */
         vhpiHandleT iter = vhpi_iterator(vhpiInternalRegions, vhpi_hdl);
 
@@ -659,6 +664,12 @@ GpiObjHdl *VhpiImpl::get_child_by_name(const std::string &name,
         LOG_DEBUG("VHPI: Unable to query vhpi_handle_by_name %s",
                   fq_name.c_str());
         return NULL;
+    }
+
+    if (package_scope) {
+        // Use the simulator's casing so named lookup and iteration agree.
+        const char *child_name = vhpi_get_str(vhpiCaseNameP, new_hdl);
+        if (child_name) fq_name = parent->get_fullname() + "." + child_name;
     }
 
     /* Generate Loops have inconsistent behavior across VHPI.  A "name"
@@ -1080,6 +1091,9 @@ GpiIterator *VhpiImpl::iterate_handle(GpiObjHdl *obj_hdl,
             break;
         case GPI_LOADS:
             LOG_WARN("VHPI: Loads iterator not implemented yet");
+            break;
+        case GPI_PACKAGE_SCOPES:
+            new_iter = new VhpiPackageIterator(this);
             break;
         default:
             LOG_WARN("VHPI: Other iterator types not implemented yet");
