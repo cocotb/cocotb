@@ -56,8 +56,8 @@ Allowed Syntax
 After we have a release, the release notes are updated so references to objects eternally point to the particular version of the object from that release using intersphinx.
 Because of that there are certain limitations on the syntax allowed in newsfragments.
 
-Do not use `.object` to refer to a non-qualified object, these only work on internal references and will not work in the release notes after the release.
-Use the full path to the object instead with the `~` prefix to shorten the display name.
+Do not use ``.object`` to refer to a non-qualified object, these only work on internal references and will not work in the release notes after the release.
+Use the full path to the object instead with the ``~`` prefix to shorten the display name.
 
 .. parsed-literal::
 

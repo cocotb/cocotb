@@ -87,8 +87,8 @@ Stimulus Generation
 
 The main test coroutine generates random stimulus which is sent to the testbench's :attr:`!input_drv`.
 Between each send, it waits a random number of clock cycles to provide more varied timing of the stimulus.
-This could also be accomplished with a `Sequencer` which is connected to the driver,
-and a `Sequence` generator which generates the random stimulus and timing information for the sequencer to execute,
+This could also be accomplished with a ``Sequencer`` which is connected to the driver,
+and a ``Sequence`` generator which generates the random stimulus and timing information for the sequencer to execute,
 but the current approach was chosen for simplicity.
 
 Test Execution Flow

@@ -1214,7 +1214,7 @@ When waiting for a value change on a packed object:
     allowing you to use struct field names and array indexes rather than bit offsets.
 
 .. note::
-    Alternatively, you might be able to remove the Verilog `packed` specifier.
+    Alternatively, you might be able to remove the Verilog ``packed`` specifier.
 
 Rationale
 =========
