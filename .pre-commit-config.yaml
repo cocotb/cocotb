@@ -47,6 +47,12 @@ repos:
     language: system
     pass_filenames: false
     always_run: true
+  - id: "newsfragments"
+    name: check newsfragments
+    entry: python scripts/check_newsfragments.py
+    language: python
+    files: "^docs/source/newsfragments/"
+    exclude: "/README\\.rst$"
 
 - repo: https://github.com/codespell-project/codespell
   rev: v2.4.3
