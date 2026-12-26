@@ -27,6 +27,7 @@ import cocotb.regression
 import cocotb.simtime
 import cocotb.simulator
 import cocotb.types._resolve
+import cocotb_previews
 from cocotb.handle import SimHandleBase
 from cocotb.types import Logic, LogicArray
 from cocotb.types._resolve import ResolverLiteral
@@ -449,8 +450,8 @@ def test_env_cocotb_resolve_x_logic_conversion(resolver: str, tmp_path: Path) ->
     """Test that :envvar:`COCOTB_RESOLVE_X` affects ``int()``/``bool()`` of
     :class:`~cocotb.types.Logic` and :class:`~cocotb.types.LogicArray`.
 
-    The resolving ``__int__``/``__bool__`` methods are bound at import time
-    based on the env var, so this runs in a subprocess with the variable set.
+    The resolver is selected at import time, so this runs in a subprocess
+    with the variable set and the resolve-on-read preview disabled.
     Expected ints are computed in the parent via ``.resolve(resolver)``.
     """
     typed_resolver = cast("ResolverLiteral", resolver)
@@ -476,9 +477,13 @@ def test_env_cocotb_resolve_x_logic_conversion(resolver: str, tmp_path: Path) ->
             lines.append(f"assert int({expr}) == {expected}, {expr!r}")
 
     for c in chars:
-        # Logic.__int__ under a resolver does `int(resolver(str(self)), 2)`.
-        # The resolved Logic's str is "0"/"1" iff that int call succeeds.
-        resolved = str(Logic(c).resolve(typed_resolver))
+        # Logic.__int__ converts 0/1/L/H directly, as LogicArray does. For other
+        # values it does `int(resolver(str(self)), 2)`, which succeeds iff the
+        # resolved Logic's str is "0"/"1".
+        if c in "01LH":
+            resolved = "0101"["01LH".index(c)]
+        else:
+            resolved = str(Logic(c).resolve(typed_resolver))
         expected: int | None = int(resolved) if resolved in ("0", "1") else None
         append_int_check(f"Logic({c!r})", expected, 1, c not in "01LH")
         # Under any resolver, only 1/H are truthy; others return False (no raise).
@@ -502,6 +507,51 @@ def test_env_cocotb_resolve_x_logic_conversion(resolver: str, tmp_path: Path) ->
     script.write_text("\n".join(lines) + "\n")
     subprocess.run(
         [sys.executable, str(script)],
-        env={**os.environ, "COCOTB_RESOLVE_X": resolver},
+        env={**os.environ, "COCOTB_RESOLVE_X": resolver, "COCOTB_PREVIEW": "0"},
         check=True,
     )
+
+
+def test_resolve_x_on_read_conversions(monkeypatch: MonkeyPatch) -> None:
+    """Test that enabling and disabling the ``resolve_x_on_read`` preview swaps
+    the resolvers, and that the preview stops ``int()`` and ``bool()`` of
+    :class:`~cocotb.types.Logic` and :class:`~cocotb.types.LogicArray` from
+    applying :envvar:`COCOTB_RESOLVE_X`.
+    """
+    resolve = cocotb.types._resolve
+    # Patch the swapped globals to their current values so that monkeypatch restores them.
+    monkeypatch.setattr(resolve, "READ_RESOLVER", resolve.READ_RESOLVER)
+    monkeypatch.setattr(resolve, "CONVERSION_RESOLVER", resolve.CONVERSION_RESOLVER)
+    ones = resolve.get_str_resolver("ones")
+    monkeypatch.setattr(resolve, "RESOLVE_X", ones)
+    monkeypatch.setattr(cocotb_previews, "_enabled_features", set())
+    resolve._update_resolvers()
+
+    assert resolve.READ_RESOLVER is None
+    assert resolve.CONVERSION_RESOLVER is ones
+    assert int(Logic("X")) == 1
+    assert not bool(Logic("X"))
+    assert int(LogicArray("0X")) == 1
+    assert not bool(LogicArray("0X"))
+
+    enable(Feature.RESOLVE_X_ON_READ)
+    assert resolve.READ_RESOLVER is ones
+    assert resolve.CONVERSION_RESOLVER is None
+    for value in (Logic("X"), LogicArray("0X")):
+        with pytest.raises(ValueError):
+            int(value)
+        with pytest.raises(ValueError):
+            bool(value)
+    assert int(Logic("H")) == 1
+    assert int(LogicArray("1L")) == 2
+    assert bool(LogicArray("0H"))
+
+    enable(Feature.STRICT_RESOLVE)
+    assert resolve.READ_RESOLVER is not ones
+    assert resolve.READ_RESOLVER is not None
+    assert resolve.READ_RESOLVER("0X") == "01"
+
+    disable(Feature.RESOLVE_X_ON_READ)
+    assert resolve.READ_RESOLVER is None
+    assert resolve.CONVERSION_RESOLVER is ones
+    assert int(Logic("X")) == 1

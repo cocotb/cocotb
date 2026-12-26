@@ -1,0 +1,1 @@
+Added the :data:`resolve_x_on_read <cocotb_previews.Feature.RESOLVE_X_ON_READ>` preview, which applies :envvar:`COCOTB_RESOLVE_X` when reading logic handles instead of converting :class:`.Logic` and :class:`.LogicArray` values to integers or booleans.

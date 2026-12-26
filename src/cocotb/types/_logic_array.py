@@ -10,10 +10,11 @@ from math import ceil, log10
 from typing import Any, Literal, cast, overload
 
 from cocotb._deprecation import deprecated
+from cocotb.types import _resolve
 from cocotb.types._abstract_array import AbstractMutableArray
 from cocotb.types._logic import Logic, LogicConstructibleT
 from cocotb.types._range import Range
-from cocotb.types._resolve import RESOLVE_X, ResolverLiteral, get_str_resolver
+from cocotb.types._resolve import ResolverLiteral, get_str_resolver
 from cocotb_previews import Feature, is_enabled
 
 if sys.version_info >= (3, 10):
@@ -348,13 +349,12 @@ class LogicArray(AbstractMutableArray[Logic]):
             try:
                 self._value_as_int = _int_from_binstr(value_as_str)
             except ValueError:
-                if RESOLVE_X is None:
+                resolver = _resolve.CONVERSION_RESOLVER
+                if resolver is None:
                     raise ValueError(
                         f"Can't convert {type(self).__qualname__} to int: it contains non-0/1 values"
                     ) from None
-                else:
-                    value_as_str = RESOLVE_X(value_as_str)
-                    return _int_from_binstr(value_as_str)
+                return _int_from_binstr(resolver(value_as_str))
 
         return self._value_as_int
 
@@ -928,19 +928,13 @@ class LogicArray(AbstractMutableArray[Logic]):
     def __invert__(self) -> LogicArray:
         return LogicArray(~v for v in self)
 
-    if RESOLVE_X is None:
-
-        def __bool__(self) -> bool:
-            if len(self) == 0:
-                return False
+    def __bool__(self) -> bool:
+        if len(self) == 0:
+            return False
+        if _resolve.CONVERSION_RESOLVER is None:
             return bool(int(self))
-
-    else:
-
-        def __bool__(self) -> bool:
-            if len(self) == 0:
-                return False
-            return any(bool(bit) for bit in self)
+        value = self._get_str()
+        return "1" in value or "H" in value
 
     def resolve(self, resolver: ResolverLiteral) -> LogicArray:
         """Resolves non-0/1 values to 0/1.
