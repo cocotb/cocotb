@@ -142,15 +142,12 @@ int VpiCbHdl::remove() {
     auto it = std::find(cb_queue.begin(), cb_queue.end(), this);
     if (it != cb_queue.end()) {
         cb_queue.erase(it);
-        // In Verilator some callbacks are recurring, so we *should* try to
-        // remove by falling through to the code below. Other sims don't like
-        // removing callbacks that have already fired.
-#ifndef VERILATOR
-        // It's already fired, we shouldn't try to vpi_remove_cb() it now.
-        release_fired_handle();
-        delete this;
-        return 0;
-#endif
+        // Value change callbacks stay registered after firing.
+        if (cb_data.reason != cbValueChange) {
+            release_fired_handle();
+            delete this;
+            return 0;
+        }
     }
 #endif
 
@@ -179,29 +176,10 @@ int VpiCbHdl::run() {
     }
     // LCOV_EXCL_STOP
 
-// Verilator seems to think some callbacks are recurring that Icarus and other
-// sims do not. So we remove all callbacks here after firing because Verilator
-// doesn't seem to mind (other sims do).
-#ifdef VERILATOR
-    // Remove recurring callback once fired for Verilator using vpi_remove_cb
-    auto err = vpi_remove_cb(get_handle<vpiHandle>());
-    // LCOV_EXCL_START
-    if (!err) {
-        LOG_DEBUG("VPI: Unable to remove callback");
-        check_vpi_error();
-        // put it in a removed state so if it fires we can squash it
-        m_removed = true;
-    }
-    // LCOV_EXCL_STOP
-    else {
-        delete this;
-    }
-#else
     // One-shot callback: release the handle where the simulator keeps it
     // alive (see release_fired_handle()), then delete the C++ object.
     release_fired_handle();
     delete this;
-#endif
 
     return res;
 }
