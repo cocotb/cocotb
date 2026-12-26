@@ -142,15 +142,12 @@ int VpiCbHdl::remove() {
     auto it = std::find(cb_queue.begin(), cb_queue.end(), this);
     if (it != cb_queue.end()) {
         cb_queue.erase(it);
-        // In Verilator some callbacks are recurring, so we *should* try to
-        // remove by falling through to the code below. Other sims don't like
-        // removing callbacks that have already fired.
-#ifndef VERILATOR
-        // It's already fired, we shouldn't try to vpi_remove_cb() it now.
-        release_fired_handle();
-        delete this;
-        return 0;
-#endif
+        // Value change callbacks stay registered after firing.
+        if (cb_data.reason != cbValueChange) {
+            release_fired_handle();
+            delete this;
+            return 0;
+        }
     }
 #endif
 
