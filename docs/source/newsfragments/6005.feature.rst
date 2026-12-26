@@ -1,0 +1,1 @@
+Added the *elab_args* argument to :meth:`Runner.build() <cocotb_tools.runner.Runner.build>` for all built-in simulators. Simulators that elaborate during :meth:`Runner.test() <cocotb_tools.runner.Runner.test>` use these arguments by default. The *elab_args* argument of that method overrides them.
