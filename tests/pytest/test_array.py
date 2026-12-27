@@ -97,6 +97,21 @@ def test_index():
     with pytest.raises(ValueError):
         r.index(object())
 
+    a = Array("abc", Range(-1, "to", 1))
+    assert a.index("b", -5, 5) == 0
+    with pytest.raises(ValueError):
+        a.index("z", -1, 5)
+    with pytest.raises(ValueError):
+        a.index("a", 5, 10)
+    with pytest.raises(ValueError):
+        a.index("a", -5, -2)
+
+    null_arr: Array[str] = Array([], Range(1, "to", 0))
+    with pytest.raises(ValueError):
+        null_arr.index("a", 0, 2)
+    with pytest.raises(TypeError):
+        a.index("a", "0")  # type: ignore[arg-type]
+
 
 def test_count():
     assert Array("011X1Z").count("1") == 3

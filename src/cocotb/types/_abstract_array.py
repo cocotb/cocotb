@@ -107,8 +107,24 @@ class AbstractArray(Generic[T_co]):
         """
         if start is None:
             start = self.left
+        elif not isinstance(start, int):
+            raise TypeError(
+                f"Expected int or None for parameter 'start', not {type(start).__qualname__}"
+            )
         if stop is None:
             stop = self.right
+        elif not isinstance(stop, int):
+            raise TypeError(
+                f"Expected int or None for parameter 'stop', not {type(stop).__qualname__}"
+            )
+        if len(self) == 0:
+            raise ValueError(f"{value!r} not in array")
+        if self.direction == "to":
+            start = max(start, self.left)
+            stop = min(stop, self.right)
+        else:
+            start = min(start, self.left)
+            stop = max(stop, self.right)
         for i in Range(start, self.direction, stop):
             if self[i] == value:
                 return i

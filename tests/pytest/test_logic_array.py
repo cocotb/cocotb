@@ -359,6 +359,13 @@ def test_index():
     r = LogicArray("0001101", Range(7, "downto", 1))
     assert r.index(Logic("1")) == 4
     assert r.index(Logic("1"), 2, 0) == 1
+    assert r.index(Logic("1"), 10, 1) == 4
+    with pytest.raises(ValueError):
+        r.index(Logic("X"), 2, 0)
+    with pytest.raises(ValueError):
+        r.index(Logic("1"), 10, 8)
+    with pytest.raises(ValueError):
+        r.index(Logic("1"), 0, -2)
     with pytest.raises(ValueError):
         r.index(object())
 
