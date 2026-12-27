@@ -444,6 +444,39 @@ Triggers
 Edge Triggers
 -------------
 
+When the simulator reports a value change, :class:`RisingEdge` and :class:`FallingEdge` check only the new value.
+For example, if the simulator reports a VHDL ``std_logic`` change from ``H`` to ``1``, :class:`RisingEdge` fires.
+Changing *to* ``X`` or ``Z`` fires neither trigger.
+
+.. list-table:: Examples of changes on a single-bit logic signal
+    :header-rows: 1
+
+    * - Change
+      - :class:`RisingEdge`
+      - :class:`FallingEdge`
+      - :class:`ValueChange`
+    * - ``X`` to ``1``
+      - Yes
+      - No
+      - Yes
+    * - ``Z`` to ``0``
+      - No
+      - Yes
+      - Yes
+    * - ``0`` to ``X``
+      - No
+      - No
+      - Yes
+    * - ``1`` to ``1`` (no change)
+      - No
+      - No
+      - No
+
+For multi-bit vectors, integers and strings, use :class:`ValueChange`.
+Passing any of these signals to :class:`RisingEdge` or :class:`FallingEdge` raises :exc:`TypeError`.
+For example, :class:`ValueChange` fires when a four-bit vector changes from ``0001`` to ``1110``
+or a string changes from ``"a"`` to ``"b"``.
+
 .. autoclass:: RisingEdge
 
 .. autoclass:: FallingEdge

@@ -282,22 +282,19 @@ class RisingEdge(
         ]
     ]
 ):
-    """Fires on the rising edge of *signal*, on a transition to ``1``.
-
-    Only valid for scalar ``logic`` or ``bit``-typed signals.
+    """Fires when *signal* changes to ``1`` from any other value.
 
     Args:
-        signal: The signal upon which to wait for a rising edge.
+        signal: A single-bit logic signal, including a one-bit vector.
 
     Raises:
-        TypeError: If *signal* is not a 1-bit ``logic`` or ``bit``-typed object.
+        TypeError: If *signal* is immutable or is not a single-bit logic signal.
 
     .. note::
         Prefer :attr:`await signal.rising_edge <cocotb.handle.LogicObject.rising_edge>` to ``await RisingEdge(signal)``.
 
     .. warning::
-        On many simulators this will trigger on transitions from non-``0``/``1`` value to ``1``,
-        not just from ``0`` to ``1`` like the ``rising_edge`` function in VHDL.
+        Unlike the VHDL ``rising_edge`` function, this trigger fires on a change from ``X`` to ``1``.
     """
 
     _edge_type = simulator.RISING
@@ -326,22 +323,19 @@ class FallingEdge(
         ]
     ]
 ):
-    """Fires on the falling edge of *signal*, on a transition to ``0``.
-
-    Only valid for scalar ``logic`` or ``bit``-typed signals.
+    """Fires when *signal* changes to ``0`` from any other value.
 
     Args:
-        signal: The signal upon which to wait for a rising edge.
+        signal: A single-bit logic signal, including a one-bit vector.
 
     Raises:
-        TypeError: If *signal* is not a 1-bit ``logic`` or ``bit``-typed object.
+        TypeError: If *signal* is immutable or is not a single-bit logic signal.
 
     .. note::
         Prefer :attr:`await signal.falling_edge <cocotb.handle.LogicObject.falling_edge>` to ``await FallingEdge(signal)``.
 
     .. warning::
-        On many simulators this will trigger on transitions from non-``0``/``1`` value to ``0``,
-        not just from ``1`` to ``0`` like the ``falling_edge`` function in VHDL.
+        Unlike the VHDL ``falling_edge`` function, this trigger fires on a change from ``X`` to ``0``.
     """
 
     _edge_type = simulator.FALLING
@@ -390,7 +384,7 @@ class ValueChange(_EdgeBase["cocotb.handle._NonIndexableValueObjectBase[Any, Any
 
 
 class Edge(ValueChange):
-    """Fires on any value change of *signal*.
+    """Fires on any value change of *signal*, just like :class:`ValueChange`.
 
     Args:
         signal: The signal upon which to wait for a value change.
