@@ -34,7 +34,7 @@ repos:
     exclude: "^docs/source/diagrams/(svg|xml)/"
 
 - repo: https://github.com/henryiii/validate-pyproject-schema-store
-  rev: "2026.12.19"
+  rev: "2026.12.27"
   hooks:
     - id: validate-pyproject
       files: pyproject.toml
