@@ -285,7 +285,7 @@ class RisingEdge(
     """Fires when *signal* changes to ``1`` from any other value.
 
     Args:
-        signal: A single-bit logic signal, including a one-bit vector.
+        signal: A single-bit logic signal.
 
     Raises:
         TypeError: If *signal* is immutable or is not a single-bit logic signal.
@@ -326,7 +326,7 @@ class FallingEdge(
     """Fires when *signal* changes to ``0`` from any other value.
 
     Args:
-        signal: A single-bit logic signal, including a one-bit vector.
+        signal: A single-bit logic signal.
 
     Raises:
         TypeError: If *signal* is immutable or is not a single-bit logic signal.
@@ -384,7 +384,7 @@ class ValueChange(_EdgeBase["cocotb.handle._NonIndexableValueObjectBase[Any, Any
 
 
 class Edge(ValueChange):
-    """Fires on any value change of *signal*, just like :class:`ValueChange`.
+    """Fires on any value change of *signal*.
 
     Args:
         signal: The signal upon which to wait for a value change.
