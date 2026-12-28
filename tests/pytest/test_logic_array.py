@@ -423,12 +423,36 @@ def test_dont_specify_step():
         LogicArray("1010")[1:2:1] = [1, 2]
 
 
-def test_slice_direction_mismatch():
+def test_slice_clamping():
     a = LogicArray("1010", Range(10, "downto", 7))
-    with pytest.raises(IndexError):
-        a[7:9]
-    with pytest.raises(IndexError):
+    assert a[100:-10] == a
+    assert a[100:-10].range == a.range
+    assert a[8:0] == LogicArray("10")
+    assert a[8:0].range == Range(8, "downto", 7)
+    a[100:9] = "01"
+    assert a == LogicArray("0110")
+    a[8:0] = 0b01
+    assert a == LogicArray("0101")
+    with pytest.raises(ValueError):
+        a[8:0] = "111"
+    with pytest.raises(ValueError):
+        a[8:0] = 0b111
+
+
+def test_null_slice():
+    a = LogicArray("1010", Range(10, "downto", 7))
+    for null in (a[7:9], a[20:15], a[5:0]):
+        assert len(null) == 0
+        assert null.direction == "downto"
+    assert a[7:9].range == Range(7, "downto", 9)
+    a[9:10] = ""
+    assert a == LogicArray("1010")
+    with pytest.raises(ValueError):
         a[9:10] = "01"
+
+    null_arr = LogicArray("", Range(0, "downto", 1))
+    assert null_arr[:] == null_arr
+    assert null_arr[5:0] == null_arr
 
 
 def test_set_slice_wrong_length():

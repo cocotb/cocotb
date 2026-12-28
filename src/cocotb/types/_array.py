@@ -55,6 +55,8 @@ class Array(AbstractMutableArray[T]):
     Unlike :class:`!list`, slicing uses an inclusive right bound, which is common in HDLs.
     But like :class:`!list`, if a start or stop index is not specified in the slice, it is inferred as the start or end of the array.
     Slicing an Array returns a new :class:`~cocotb.types.Array` object, whose bounds are the slice indexes.
+    Also like :class:`!list`, slice indexes outside the array are clamped to its bounds,
+    and a slice that selects no elements, such as one in the opposite direction of the array, is a null array.
 
     .. code-block:: pycon3
 
@@ -66,6 +68,11 @@ class Array(AbstractMutableArray[T]):
         >>> a[2:5] = reversed(a[2:5])
         >>> "".join(a)
         '12ba43cd'
+
+        >>> a[6:100]
+        Array(['c', 'd'], Range(6, 'to', 7))
+        >>> a[5:2]
+        Array([], Range(5, 'to', 2))
 
         >>> b = Array("1234", Range(0, -3))
         >>> b[-2]
@@ -81,7 +88,9 @@ class Array(AbstractMutableArray[T]):
 
         - Arrays are not necessarily 0-based and slices use inclusive right bounds,
           so many functions that work on Python sequences by index (like :mod:`bisect`) may not work on arrays.
-        - Slice indexes must be specified in the same direction as the array and do not support specifying a "step".
+        - Slices do not support specifying a "step".
+        - A slice in the opposite direction of the array is empty and does *not* raise an exception,
+          so comparing or looping over it checks nothing.
         - When setting a slice, the new value must be an iterable of the same size as the slice.
         - Negative indexes are *not* treated as an offset from the end of the array, but are treated literally.
 
@@ -209,18 +218,12 @@ class Array(AbstractMutableArray[T]):
             idx = self._translate_index(item)
             return self._value[idx]
         elif isinstance(item, slice):
-            start = item.start if item.start is not None else self.left
-            stop = item.stop if item.stop is not None else self.right
             if item.step is not None:
                 raise IndexError("do not specify step")
-            start_i = self._translate_index(start)
-            stop_i = self._translate_index(stop)
-            if start_i > stop_i:
-                raise IndexError(
-                    f"slice [{start}:{stop}] direction does not match array direction [{self.left}:{self.right}]"
-                )
-            value = self._value[start_i : stop_i + 1]
-            range = Range(start, self.direction, stop)
+            range = self._clamped_range(item.start, item.stop)
+            start_i = self._translate_index(range.left) if range else 0
+            stop_i = start_i + len(range)
+            value = self._value[start_i:stop_i]
             return Array(value=value, range=range)
         raise TypeError(f"indexes must be ints or slices, not {type(item).__name__}")
 
@@ -235,22 +238,17 @@ class Array(AbstractMutableArray[T]):
             idx = self._translate_index(item)
             self._value[idx] = cast("T", value)
         elif isinstance(item, slice):
-            start = item.start if item.start is not None else self.left
-            stop = item.stop if item.stop is not None else self.right
             if item.step is not None:
                 raise IndexError("do not specify step")
-            start_i = self._translate_index(start)
-            stop_i = self._translate_index(stop)
-            if start_i > stop_i:
-                raise IndexError(
-                    f"slice [{start}:{stop}] direction does not match array direction [{self.left}:{self.right}]"
-                )
+            range = self._clamped_range(item.start, item.stop)
+            start_i = self._translate_index(range.left) if range else 0
+            stop_i = start_i + len(range)
             value = list(cast("Iterable[T]", value))
-            if len(value) != (stop_i - start_i + 1):
+            if len(value) != len(range):
                 raise ValueError(
-                    f"value of length {len(value)!r} will not fit in slice [{start}:{stop}]"
+                    f"value of length {len(value)!r} will not fit in slice [{range.left}:{range.right}]"
                 )
-            self._value[start_i : stop_i + 1] = value
+            self._value[start_i:stop_i] = value
         else:
             raise TypeError(
                 f"indexes must be ints or slices, not {type(item).__name__}"

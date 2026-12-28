@@ -164,12 +164,44 @@ def test_dont_specify_step():
         Array("7896")[1:2:1] = [1, 2]
 
 
-def test_slice_direction_mismatch():
+def test_slice_clamping():
+    a = Array([1, 2, 3, 4])
+    assert a[-10:100] == a
+    assert a[-10:100].range == a.range
+    assert a[2:100].range == Range(2, "to", 3)
+    a[-10:1] = [5, 6]
+    assert a == Array([5, 6, 3, 4])
+    with pytest.raises(ValueError):
+        a[2:100] = [7, 8, 9]
+
+    b = Array([1, 2, 3, 4], Range(10, "downto", 7))
+    assert b[100:-10].range == b.range
+    assert b[8:0] == Array([3, 4])
+    assert b[8:0].range == Range(8, "downto", 7)
+
+
+def test_null_slice():
     a = Array([1, 2, 3, 4], Range(10, "downto", 7))
-    with pytest.raises(IndexError):
-        a[7:9]
-    with pytest.raises(IndexError):
+    for null in (a[7:9], a[20:15], a[5:0]):
+        assert len(null) == 0
+        assert null.direction == "downto"
+    assert a[7:9].range == Range(7, "downto", 9)
+    a[9:10] = []
+    assert a == Array([1, 2, 3, 4])
+    with pytest.raises(ValueError):
         a[9:10] = ["a", "b"]
+
+    null_arr: Array[int] = Array([], Range(1, "to", 0))
+    assert null_arr[:] == null_arr
+    assert null_arr[0:5] == null_arr
+
+
+def test_slice_index_type():
+    a = Array([1, 2, 3, 4])
+    with pytest.raises(TypeError):
+        a["1":]  # type: ignore[misc]
+    with pytest.raises(TypeError):
+        a[:1.0] = [1, 2]  # type: ignore[misc]
 
 
 def test_set_slice_wrong_length():
