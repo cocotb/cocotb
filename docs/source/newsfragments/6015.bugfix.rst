@@ -1,0 +1,1 @@
+Fixed :meth:`AbstractArray.index() <cocotb.types.AbstractArray.index>` raising :exc:`IndexError` instead of clamping out-of-range *start* and *stop* bounds on :class:`~cocotb.types.Array` and :class:`~cocotb.types.LogicArray`.

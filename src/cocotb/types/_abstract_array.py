@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 from __future__ import annotations
 
+import operator
 from abc import abstractmethod
 from collections.abc import Iterable, Iterator
 from typing import Generic, TypeVar, overload
@@ -96,8 +97,8 @@ class AbstractArray(Generic[T_co]):
 
         Args:
             value: Value to search for.
-            start: Index to start search at.
-            stop: Index to stop search at.
+            start: Index to start search at. Clamped to the bounds of the array.
+            stop: Index to stop search at. Clamped to the bounds of the array.
 
         Returns:
             Index of first occurrence of *value*.
@@ -105,14 +106,18 @@ class AbstractArray(Generic[T_co]):
         Raises:
             ValueError: If the value is not present.
         """
-        if start is None:
-            start = self.left
-        if stop is None:
-            stop = self.right
-        for i in Range(start, self.direction, stop):
+        for i in self._clamped_range(start, stop):
             if self[i] == value:
                 return i
         raise ValueError(f"{value!r} not in array")
+
+    def _clamped_range(self, start: int | None, stop: int | None) -> Range:
+        """Return the part of :attr:`range` from *start* to *stop*, or a null range if there is none."""
+        left = self.left if start is None else operator.index(start)
+        right = self.right if stop is None else operator.index(stop)
+        if self.direction == "to":
+            return Range(max(left, self.left), "to", min(right, self.right))
+        return Range(min(left, self.left), "downto", max(right, self.right))
 
     def count(self, value: object) -> int:
         """Return number of occurrences of value.

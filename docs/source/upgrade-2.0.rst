@@ -422,7 +422,7 @@ Change expected type of single indexes to :class:`.Logic` and slices to :class:`
 
     val = LogicArray(10, 4)
     assert isinstance(val[0], Logic)
-    assert isinstance(val[0:3], LogicArray)
+    assert isinstance(val[3:0], LogicArray)
 
 .. note::
     :class:`Logic` supports usage in conditional expressions (e.g. ``if val: ...``),
