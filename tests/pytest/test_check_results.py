@@ -46,7 +46,9 @@ def test_check_results_exit_status_does_not_wrap(
 
     env = dict(os.environ)
     src = str(Path(__file__).resolve().parents[2] / "src")
-    env["PYTHONPATH"] = f"{src}{os.pathsep}{env['PYTHONPATH']}" if env.get("PYTHONPATH") else src
+    env["PYTHONPATH"] = (
+        f"{src}{os.pathsep}{env['PYTHONPATH']}" if env.get("PYTHONPATH") else src
+    )
     proc = subprocess.run(
         [sys.executable, "-m", "cocotb_tools.check_results", str(results)],
         env=env,
@@ -58,9 +60,16 @@ def test_check_results_exit_status_does_not_wrap(
 def test_check_results_missing_file_returns_nonzero(tmp_path: Path) -> None:
     env = dict(os.environ)
     src = str(Path(__file__).resolve().parents[2] / "src")
-    env["PYTHONPATH"] = f"{src}{os.pathsep}{env['PYTHONPATH']}" if env.get("PYTHONPATH") else src
+    env["PYTHONPATH"] = (
+        f"{src}{os.pathsep}{env['PYTHONPATH']}" if env.get("PYTHONPATH") else src
+    )
     proc = subprocess.run(
-        [sys.executable, "-m", "cocotb_tools.check_results", str(tmp_path / "missing.xml")],
+        [
+            sys.executable,
+            "-m",
+            "cocotb_tools.check_results",
+            str(tmp_path / "missing.xml"),
+        ],
         env=env,
         check=False,
     )
