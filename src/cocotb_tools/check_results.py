@@ -56,7 +56,7 @@ def main() -> int:
         (_, num_failed) = get_results(args.results_file)
     except RuntimeError:
         return 1
-    return num_failed
+    return int(num_failed != 0)
 
 
 if __name__ == "__main__":
