@@ -291,7 +291,7 @@ def run_bridge_threads() -> None:
     # from the main thread, this seems like it could be problematic in cases
     # where a sim might change what this thread is.
 
-    for ext in pending_threads:
+    for ext in list(pending_threads):
         ext.thread_start()
         if debug.debug:
             ext._log.debug(
