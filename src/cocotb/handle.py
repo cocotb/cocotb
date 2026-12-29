@@ -2007,6 +2007,8 @@ def _make_sim_object(
 
 
 class _FakeSimHandle(SimHandleBase):
+    __repr__ = object.__repr__
+
     def __init__(self) -> None: ...
     def __getattr__(self, name: str) -> Any:
         raise TypeError("_FakeSimHandle cannot be used")

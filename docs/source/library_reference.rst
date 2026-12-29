@@ -854,6 +854,7 @@ Other Runtime Information
         :envvar:`PLUSARGS` is a deprecated alias and will be removed.
 
 .. autodata:: cocotb.top
+    :no-value:
 
 .. envvar:: COCOTB_TOPLEVEL
 
