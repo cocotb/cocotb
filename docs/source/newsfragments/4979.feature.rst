@@ -1,0 +1,1 @@
+Added the ``analysis_args`` keyword to :meth:`Nvc.build() <cocotb_tools.runner.Nvc.build>` to pass options to NVC analysis.

@@ -215,6 +215,10 @@ def _determine_file_type(
 class Runner(ABC):
     supported_gpi_interfaces: ClassVar[dict[str, list[str]]] = {}
 
+    # Stack level of the caller of build() for the warnings in it.
+    # Subclasses that override build() and call super().build() add one.
+    _build_stacklevel: ClassVar[int] = 2
+
     def __init__(self) -> None:
         self._simulator_in_path()
 
@@ -483,14 +487,14 @@ class Runner(ABC):
             warnings.warn(
                 "Simulator.build *verilog_sources* parameter is deprecated. Use the language-agnostic *sources* parameter instead.",
                 DeprecationWarning,
-                stacklevel=2,
+                stacklevel=self._build_stacklevel,
             )
         self._set_verilog_sources(verilog_sources)
         if vhdl_sources:
             warnings.warn(
                 "Simulator.build *vhdl_sources* parameter is deprecated. Use the language-agnostic *sources* parameter instead.",
                 DeprecationWarning,
-                stacklevel=2,
+                stacklevel=self._build_stacklevel,
             )
         self._set_vhdl_sources(vhdl_sources)
         self._set_sources(sources)
@@ -1704,8 +1708,11 @@ class Nvc(Runner):
         "verilog": ["vhpi"],
     }
 
+    _build_stacklevel: ClassVar[int] = 3
+
     def __init__(self) -> None:
         super().__init__()
+        self.analysis_args: list[str] = []
 
         version_str = subprocess.run(
             ["nvc", "--version"],
@@ -1718,6 +1725,66 @@ class Nvc(Runner):
             self._preserve_case = ["--preserve-case"]
         else:
             self._preserve_case = []
+
+    def build(
+        self,
+        hdl_library: str = "top",
+        verilog_sources: Sequence[PathLike | Verilog] = [],
+        vhdl_sources: Sequence[PathLike | VHDL] = [],
+        sources: Sequence[PathLike | VHDL | Verilog | VerilatorControlFile] = [],
+        includes: Sequence[PathLike] = [],
+        defines: Mapping[str, object] = {},
+        parameters: Mapping[str, object] = {},
+        build_args: Sequence[str | VHDL | Verilog] = [],
+        hdl_toplevel: str | None = None,
+        always: bool = False,
+        build_dir: PathLike | None = None,
+        cwd: PathLike | None = None,
+        clean: bool = False,
+        verbose: bool = False,
+        timescale: tuple[str, str] | None = None,
+        waves: bool = False,
+        wave_file: PathLike | None = None,
+        log_file: PathLike | None = None,
+        *,
+        elab_args: Sequence[str] = (),
+        analysis_args: Sequence[str] = (),
+    ) -> None:
+        """Build the HDL sources with NVC.
+
+        See :meth:`Runner.build` for the common build arguments.
+        NVC uses *build_args* for global options during both build and test.
+
+        Args:
+            analysis_args: NVC analysis options, such as ``--relaxed``.
+                These options go after ``-a`` and before the source files.
+
+                .. versionadded:: 2.2
+        """
+        __tracebackhide__ = True
+
+        self.analysis_args = list(analysis_args)
+        super().build(
+            hdl_library=hdl_library,
+            verilog_sources=verilog_sources,
+            vhdl_sources=vhdl_sources,
+            sources=sources,
+            includes=includes,
+            defines=defines,
+            parameters=parameters,
+            build_args=build_args,
+            hdl_toplevel=hdl_toplevel,
+            always=always,
+            build_dir=build_dir,
+            cwd=cwd,
+            clean=clean,
+            verbose=verbose,
+            timescale=timescale,
+            waves=waves,
+            wave_file=wave_file,
+            log_file=log_file,
+            elab_args=elab_args,
+        )
 
     def _set_env_test(self) -> None:
         super()._set_env_test()
@@ -1775,6 +1842,7 @@ class Nvc(Runner):
             ]
             + [arg.value for arg in self._build_args]
             + ["-a"]
+            + self.analysis_args
             + [str(source.value) for source in sources]
             + verilog_args
             + self._preserve_case
