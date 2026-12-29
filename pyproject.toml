@@ -412,7 +412,7 @@ release_test = [
 # Groups used by the simulator test matrix (test_common, dev_test,
 # release_test, coverage_report) must keep the project floor of 3.9.
 dev = {requires-python = ">=3.11"}
-docs = {requires-python = ">=3.11"}
-docs_preview = {requires-python = ">=3.11"}
+docs = {requires-python = ">=3.13"}
+docs_preview = {requires-python = ">=3.13"}
 release_build_wheel = {requires-python = ">=3.11"}
 release_build_sdist = {requires-python = ">=3.11"}
