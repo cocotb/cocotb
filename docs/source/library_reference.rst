@@ -726,7 +726,7 @@ Simulator Objects
 
 .. autoclass:: SimHandleBase
 
-.. autoenum:: GPIDiscovery
+.. autoclass:: GPIDiscovery
 
 .. autoclass:: HierarchyObject
     :special-members: __len__, __iter__
@@ -1121,7 +1121,7 @@ The Regression Manager
 
 .. autoclass:: Test
 
-.. autoenum:: RegressionMode
+.. autoclass:: RegressionMode
 
 .. autoclass:: RegressionManager
 

@@ -36,7 +36,6 @@ from cocotb._gpi_triggers import (
     ValueChange,
     current_gpi_trigger,
 )
-from cocotb._utils import DocIntEnum
 from cocotb.types import Array, Logic, LogicArray, Range
 from cocotb.types._logic_array import _str_literals
 from cocotb_tools import _env
@@ -211,11 +210,13 @@ KeyType = TypeVar("KeyType")
 HierarchyChildObjectT = TypeVar("HierarchyChildObjectT", bound=SimHandleBase)
 
 
-class GPIDiscovery(DocIntEnum):
+class GPIDiscovery(enum.IntEnum):
     """Simulator object discovery strategy."""
 
-    AUTO = (0, "Automatic discovery using all registered interfaces.")
-    NATIVE = (1, "Native discovery using only the parent's native interface.")
+    #: Automatic discovery using all registered interfaces.
+    AUTO = 0
+    #: Native discovery using only the parent's native interface.
+    NATIVE = 1
 
 
 class _HierarchyObjectBase(SimHandleBase, Generic[KeyType]):

@@ -46,7 +46,6 @@ extensions = [
     "sphinx_argparse_cli",
     "sphinxcontrib.spelling",
     "sphinx_design",
-    "enum_tools.autoenum",
     "sphinx_codeautolink",
     "sphinxarg.ext",
     "sphinx_autofixture",

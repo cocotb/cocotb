@@ -355,7 +355,6 @@ docs = [
     "sphinx-argparse-cli",
     "towncrier",
     "IPython",
-    "enum-tools[sphinx]",
     "sphinx-codeautolink",
     "sphinx-argparse",
     "sphinx-autofixture",
