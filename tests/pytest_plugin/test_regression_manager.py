@@ -75,11 +75,11 @@ def test_pytest_plugin_regression_manager_with_basic_module(
         async def test_with_parenthesis(dut) -> None:
             await simple_transfer(dut)
 
-        @cocotb.test(skip=True)
+        @cocotb.skipif(True)
         async def test_skip_true(dut) -> None:
             await simple_transfer(dut)
 
-        @cocotb.test(skip=False)
+        @cocotb.skipif(False)
         async def test_skip_false(dut) -> None:
             await simple_transfer(dut)
 
@@ -119,20 +119,23 @@ def test_pytest_plugin_regression_manager_with_basic_module(
         async def test_with_timeout_passed(dut) -> None:
             await simple_transfer(dut)
 
-        @cocotb.test(timeout_time=1, timeout_unit="step", expect_fail=True, expect_error=SimTimeoutError)
+        @cocotb.test(timeout_time=1, timeout_unit="step")
+        @cocotb.xfail(raises=SimTimeoutError)
         async def test_with_timeout_failed(dut) -> None:
             await simple_transfer(dut)
 
-        @cocotb.test(expect_fail=True)
+        @cocotb.test
+        @cocotb.xfail()
         async def test_expect_fail_true(dut) -> None:
             await simple_transfer(dut)
             assert False
 
-        @cocotb.test(expect_fail=False)
+        @cocotb.test
         async def test_expect_fail_false(dut) -> None:
             await simple_transfer(dut)
 
-        @cocotb.test(expect_error=ValueError)
+        @cocotb.test
+        @cocotb.xfail(raises=ValueError)
         async def test_expect_error(dut) -> None:
             await simple_transfer(dut)
             raise ValueError("error")
@@ -358,6 +361,10 @@ def test_pytest_plugin_regression_manager_with_sample_module(
         # Pytest is naming parametrized tests different than cocotb built-in regression manager
         "test_testfactory.test_testfactory_verify_names",
         "test_testfactory.test_params_verify_names",
+        "test_testfactory.test_parametrize_options_by_tuple_verify_names",
+        "test_testfactory.test_parametrize_options_by_tuple_verify_args",
+        "test_testfactory.test_parametrize_options_by_name_verify_names",
+        "test_testfactory.test_parametrize_options_by_name_verify_args",
         # Old way of handling cocotb tests
         "test_deprecated.test_testfactory_deprecated",
         # We are working directly in pytest

@@ -361,7 +361,7 @@ class RegressionManager:
 
         nodeid += f".{item.name}"
 
-        item._nodeid = nodeid
+        setattr(item, "_nodeid", nodeid)
         item.add_marker("cocotb")
 
         return item

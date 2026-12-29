@@ -235,7 +235,8 @@ class Controller:
 
         if not hasattr(item, "_fixtureinfo") or not item._fixtureinfo.argnames:
             warn(
-                f"No fixtures provided for cocotb test. Ignoring test function {item.nodeid!r}"
+                f"No fixtures provided for cocotb test. Ignoring test function {item.nodeid!r}",
+                stacklevel=2,
             )
             return None
 
@@ -255,7 +256,8 @@ class Controller:
                     if fixture_name:
                         warn(
                             f"The {fixture_name!r} fixture will be used as DUT fixture. "
-                            f"Ignoring redundant DUT fixture {argname!r} for {item.nodeid!r}"
+                            f"Ignoring redundant DUT fixture {argname!r} for {item.nodeid!r}",
+                            stacklevel=2,
                         )
                     else:
                         fixture_name = argname

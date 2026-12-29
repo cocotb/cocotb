@@ -33,6 +33,7 @@ import cocotb
 import cocotb.handle
 import cocotb.simtime
 from cocotb.handle import SimHandleBase
+from cocotb_tools import _env
 from cocotb_tools._pytest._compat import Compat
 from cocotb_tools._pytest._controller import Controller
 from cocotb_tools._pytest._logging import Logging
