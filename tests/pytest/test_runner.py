@@ -17,6 +17,7 @@ from cocotb.triggers import Timer
 from cocotb.types import Logic, LogicArray
 from cocotb_tools.runner import (
     VHDL,
+    Nvc,
     _as_tcl_value,
     as_sv_literal,
     as_vhdl_literal,
@@ -260,6 +261,40 @@ def test_nvc_verilog_build(tmp_path):
         includes=[basic_hierarchy_module_dir],
         build_dir=tmp_path,
     )
+
+
+@pytest.mark.skipif(
+    sim != "nvc", reason="Skipping test because it is only for the NVC simulator"
+)
+def test_nvc_analysis_args(tmp_path):
+    source = tmp_path / "shared_variable.vhd"
+    # A shared variable with a non-protected type requires relaxed analysis.
+    source.write_text(
+        """\
+entity shared_variable is
+end entity;
+
+architecture rtl of shared_variable is
+    shared variable counter : integer := 0;
+begin
+end architecture;
+""",
+        encoding="utf-8",
+    )
+
+    runner = Nvc()
+    runner.build(
+        sources=[source],
+        build_args=["--std=2008"],
+        analysis_args=["--relaxed"],
+        build_dir=tmp_path / "relaxed",
+    )
+    with pytest.raises(RuntimeError, match="Command failed with return code"):
+        runner.build(
+            sources=[source],
+            build_args=["--std=2008"],
+            build_dir=tmp_path / "strict",
+        )
 
 
 def test_missing_libpython(monkeypatch):
