@@ -45,6 +45,10 @@ def run_regression() -> None:
         relative_to=_env.as_str("COCOTB_RESULTS_RELATIVE_TO"),
         # List of file attachments to be included in created test reports
         attachments=_env.as_list("COCOTB_RESULTS_ATTACHMENTS"),
+        # If True, only collect cocotb tests
+        collect_only=_env.as_bool("COCOTB_PYTEST_COLLECT_ONLY"),
+        # Path to NDJSON file where to store reports (one line per Python module) about collected tests
+        collect_report_file=_env.as_str("COCOTB_PYTEST_COLLECT_REPORT_FILE"),
     )
 
     cocotb.regression._manager_inst = cast(

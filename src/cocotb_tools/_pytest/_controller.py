@@ -49,6 +49,7 @@ from pytest import (
 
 import cocotb
 from cocotb_tools import _env
+from cocotb_tools._pytest._collector import CocotbRunner
 from cocotb_tools._pytest._handle import MockSimHandle
 from cocotb_tools._pytest._junitxml import JUnitXML
 
@@ -86,6 +87,9 @@ class Controller:
 
         # Collect-only
         self._collectonly: bool = config.option.collectonly
+
+        # Collect without runner
+        self._collect_without_runner: bool = config.option.cocotb_collect_without_runner
 
         # Detect if fixture was already seen (nodeid, fixture_name)
         self._seen: set[tuple[str, str]] = set()
@@ -183,7 +187,7 @@ class Controller:
         """
         result: Item | Collector | list[Item | Collector] | None = yield
 
-        if self._collectonly:
+        if self._collectonly and self._collect_without_runner:
             return result
 
         if result is None:
@@ -193,7 +197,7 @@ class Controller:
             result if isinstance(result, list) else (result,)
         )
 
-        return list(filter(None, map(self._collect, items)))
+        return list(filter(None, [self._collect(collector, item) for item in items]))
 
     @hookimpl(tryfirst=True)
     def pytest_sessionstart(self, session: Session) -> None:
@@ -215,7 +219,9 @@ class Controller:
             self._thread.join()
             self._listener.close()
 
-    def _collect(self, item: Item | Collector) -> Item | Collector | None:
+    def _collect(
+        self, collector: Module | Class, item: Item | Collector
+    ) -> Item | Collector | None:
         """Collect test items including cocotb runners and cocotb tests.
 
         Args:
@@ -312,6 +318,11 @@ class Controller:
         item.add_marker("cocotb")
         item.keywords["cocotb_runner"] = True
 
+        if self._collectonly:
+            # If only collecting tests, return collected cocotb tests directly from HDL simulation
+            return CocotbRunner.from_parent(parent=collector, name=item.name, item=item)
+
+        # Run cocotb tests directly from cocotb runner (HDL simulation)
         return item
 
     def pytest_fixture_setup(
