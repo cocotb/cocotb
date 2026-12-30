@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import bdb
 import hashlib
+import json
 import random
 from collections import deque
 from collections.abc import AsyncGenerator, Awaitable, Generator, Iterable
@@ -28,6 +29,7 @@ from pytest import (
     CallInfo,
     Class,
     Collector,
+    CollectReport,
     Config,
     ExceptionInfo,
     ExitCode,
@@ -103,6 +105,8 @@ class RegressionManager:
         seed: int | None = None,
         relative_to: Path | str | None = None,
         attachments: Iterable[Path | str] | None = None,
+        collect_only: bool = False,
+        collect_report_file: Path | str | None = None,
     ) -> None:
         """Create new instance of regression manager for cocotb tests.
 
@@ -117,6 +121,9 @@ class RegressionManager:
             seed: Initialization value for the random number generator. If not provided, use current timestamp.
             relative_to: If provided, all absolute paths will be converted to relative ones.
             attachments: List of file attachments to be included in created test reports.
+            collect_only: If :data:`True`, only collect cocotb tests.
+            collect_report_file: Path to file where to store reports about collected cocotb tests.
+                Reports are stored in NDJSON (Newline Delimited JSON) format, one report per line.
         """
         self._toplevel: str = toplevel
         """Name of top level."""
@@ -137,6 +144,11 @@ class RegressionManager:
         """List of test teardowns that were populated from registered setup finalizers via
         :py:meth:`pytest.FixtureRequest.addfinalizer`` method.
         """
+
+        self._collect_report_file: Path | None = (
+            Path(collect_report_file) if collect_report_file else None
+        )
+        """Path to NDJSON file where to store reports about collected cocotb tests."""
 
         self._scheduled: bool = False
         self._index: int = 0
@@ -215,6 +227,9 @@ class RegressionManager:
 
         # Call all pytest_configure hooks from registered plugins to configure config object
         self._session.config._do_configure()
+
+        if collect_only:
+            self._session.config.option.collectonly = True
 
     @finish_on_exception
     def start_regression(self) -> None:
@@ -361,7 +376,7 @@ class RegressionManager:
 
         nodeid += f".{item.name}"
 
-        item._nodeid = nodeid
+        setattr(item, "_nodeid", nodeid)
         item.add_marker("cocotb")
 
         return item
@@ -812,6 +827,37 @@ class RegressionManager:
                         sleep(INTERVAL)
                     else:
                         self._notify_exception(ExceptionInfo.from_current())
+
+    @hookimpl(tryfirst=True)
+    def pytest_collectreport(self, report: CollectReport) -> None:
+        """Create report about collected tests to pytest plugin parent process.
+
+        This hook is called for each collected Python module. A single cocotb runner can run cocotb tests from
+        many Python modules (for example DUT fixture with the ``package`` or ``session`` scope).
+        Each report is appended as a single line (NDJSON, Newline Delimited JSON) to the collect report file
+        in the collection order. The pytest plugin parent process reads and combines all of them.
+
+        Args:
+            report: The pytest report about collected tests.
+        """
+        if not self._collect_report_file:
+            return
+
+        config: Config = self._session.config
+
+        # Pytest does not serialize collected nodes (result), send only their node identifiers
+        # that will be used by the pytest plugin parent process to create representation of cocotb tests
+        report.__dict__["nodeids"] = [
+            node.nodeid for node in report.result if isinstance(node, Item)
+        ]
+
+        data: dict[str, Any] = config.hook.pytest_report_to_serializable(
+            config=config, report=report
+        )
+
+        # JSON without indentation never contains a raw newline, so it is safe to use it as a record separator
+        with self._collect_report_file.open("a") as fp:
+            fp.write(json.dumps(data) + "\n")
 
     def _add_teardown(
         self,
