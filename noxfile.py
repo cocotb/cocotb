@@ -249,6 +249,8 @@ def dev_test_sim(
         "examples/matrix_multiplier",
         "examples/mixed_language",
     ]
+    if toplevel_lang == "verilog":
+        pytest_example_tree.append("examples/memory_model")
     for example in pytest_example_tree:
         with session.chdir(example):
             session.run(
