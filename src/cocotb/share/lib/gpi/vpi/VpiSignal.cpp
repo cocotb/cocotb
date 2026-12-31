@@ -150,6 +150,57 @@ long VpiSignalObjHdl::get_signal_value_long() {
     return value_s.value.integer;
 }
 
+int VpiSignalObjHdl::get_signal_value_vec(uint32_t *aval, uint32_t *bval,
+                                          size_t num_words) {
+#ifdef GHDL
+    // GHDL has known issues with vpiVectorVal; fall back to vpiBinStrVal.
+    (void)aval;
+    (void)bval;
+    (void)num_words;
+    return -1;
+#else
+    if (m_num_elems <= 0) {
+        return -1;
+    }
+    const size_t expected_words =
+        (static_cast<size_t>(m_num_elems) + 31) / 32;
+    if (num_words < expected_words) {
+        return -1;
+    }
+
+    s_vpi_value value_s = {vpiVectorVal, {NULL}};
+    vpi_get_value(GpiObjHdl::get_handle<vpiHandle>(), &value_s);
+    check_vpi_error();
+
+    if (value_s.value.vector == NULL) {
+        return -1;
+    }
+
+    const p_vpi_vecval vec = value_s.value.vector;
+    const size_t last = expected_words - 1;
+    uint32_t any_bval = 0;
+    for (size_t i = 0; i < last; ++i) {
+        aval[i] = static_cast<uint32_t>(vec[i].aval);
+        bval[i] = static_cast<uint32_t>(vec[i].bval);
+        any_bval |= bval[i];
+    }
+
+    uint32_t top_a = static_cast<uint32_t>(vec[last].aval);
+    uint32_t top_b = static_cast<uint32_t>(vec[last].bval);
+    const unsigned int rem = static_cast<unsigned int>(m_num_elems) & 31U;
+    if (rem != 0) {
+        const uint32_t mask = (1U << rem) - 1U;
+        top_a &= mask;
+        top_b &= mask;
+    }
+    aval[last] = top_a;
+    bval[last] = top_b;
+    any_bval |= top_b;
+
+    return any_bval != 0 ? 1 : 0;
+#endif
+}
+
 // Value related functions
 int VpiSignalObjHdl::set_signal_value(int32_t value, gpi_set_action action) {
     s_vpi_value value_s;
@@ -193,6 +244,60 @@ int VpiSignalObjHdl::set_signal_value_str(std::string &value,
     value_s.format = vpiStringVal;
 
     return set_signal_value(value_s, action);
+}
+
+int VpiSignalObjHdl::set_signal_value_vec(const uint32_t *aval,
+                                          const uint32_t *bval,
+                                          size_t num_words,
+                                          gpi_set_action action) {
+#ifdef GHDL
+    // GHDL has known issues with vpiVectorVal; fall back to vpiBinStrVal.
+    (void)aval;
+    (void)bval;
+    (void)num_words;
+    (void)action;
+    return -1;
+#else
+    if (m_num_elems <= 0) {
+        return -1;
+    }
+    const size_t expected_words =
+        (static_cast<size_t>(m_num_elems) + 31) / 32;
+    if (num_words < expected_words) {
+        return -1;
+    }
+
+    constexpr size_t STACK_WORDS = 128;
+    s_vpi_vecval stack_vec[STACK_WORDS];
+    std::vector<s_vpi_vecval> heap_vec;
+    s_vpi_vecval *vec = stack_vec;
+    if (expected_words > STACK_WORDS) {
+        heap_vec.resize(expected_words);
+        vec = heap_vec.data();
+    }
+
+    const size_t last = expected_words - 1;
+    for (size_t i = 0; i < last; ++i) {
+        vec[i].aval = static_cast<PLI_INT32>(aval[i]);
+        vec[i].bval = bval ? static_cast<PLI_INT32>(bval[i]) : 0;
+    }
+    uint32_t top_a = aval[last];
+    uint32_t top_b = bval ? bval[last] : 0U;
+    const unsigned int rem = static_cast<unsigned int>(m_num_elems) & 31U;
+    if (rem != 0) {
+        const uint32_t mask = (1U << rem) - 1U;
+        top_a &= mask;
+        top_b &= mask;
+    }
+    vec[last].aval = static_cast<PLI_INT32>(top_a);
+    vec[last].bval = static_cast<PLI_INT32>(top_b);
+
+    s_vpi_value value_s;
+    value_s.format = vpiVectorVal;
+    value_s.value.vector = vec;
+
+    return set_signal_value(value_s, action);
+#endif
 }
 
 int VpiSignalObjHdl::set_signal_value(s_vpi_value value_s,

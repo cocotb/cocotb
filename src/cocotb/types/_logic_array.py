@@ -552,7 +552,7 @@ class LogicArray(AbstractMutableArray[Logic]):
         return LogicArray(value_as_int, range)
 
     @classmethod
-    def _from_handle(cls, value: str) -> LogicArray:
+    def _from_handle(cls, value: str, range: Range | None = None) -> LogicArray:
         # Used by cocotb.handle classes to make LogicArray from values gotten from the
         # simulator which we expect to be well-formed.
         # Values are required to be uppercase.
@@ -560,7 +560,18 @@ class LogicArray(AbstractMutableArray[Logic]):
         self._value_as_array = None
         self._value_as_int = None
         self._value_as_str = value
-        self._range = Range(len(value) - 1, "downto", 0)
+        self._range = Range(len(value) - 1, "downto", 0) if range is None else range
+        return self
+
+    @classmethod
+    def _from_handle_int(cls, value: int, range: Range) -> LogicArray:
+        # Fast path used by cocotb.handle classes when the simulator returned a
+        # 2-state unsigned integer directly via vpiVectorVal.
+        self = cls.__new__(cls)
+        self._value_as_array = None
+        self._value_as_int = value
+        self._value_as_str = None
+        self._range = range
         return self
 
     @property

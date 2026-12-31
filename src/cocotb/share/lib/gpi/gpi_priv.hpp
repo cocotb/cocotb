@@ -149,6 +149,10 @@ class GPI_EXPORT GpiSignalObjHdl : public GpiObjHdl {
     virtual const char *get_signal_value_str() = 0;
     virtual double get_signal_value_real() = 0;
     virtual long get_signal_value_long() = 0;
+    virtual int get_signal_value_vec(uint32_t * /*aval*/, uint32_t * /*bval*/,
+                                     size_t /*num_words*/) {
+        return -1;
+    }
 
     int m_length = 0;
 
@@ -159,6 +163,12 @@ class GPI_EXPORT GpiSignalObjHdl : public GpiObjHdl {
                                      gpi_set_action action) = 0;
     virtual int set_signal_value_binstr(std::string &value,
                                         gpi_set_action action) = 0;
+    virtual int set_signal_value_vec(const uint32_t * /*aval*/,
+                                     const uint32_t * /*bval*/,
+                                     size_t /*num_words*/,
+                                     gpi_set_action /*action*/) {
+        return -1;
+    }
     // virtual GpiCbHdl monitor_value(bool rising_edge) = 0; this was for the
     // triggers
     // but the explicit ones are probably better

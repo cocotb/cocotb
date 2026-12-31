@@ -34,6 +34,7 @@ imitate a callback.
 #include <exports.h>
 #include <stdarg.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef GPI_EXPORTS
@@ -318,6 +319,22 @@ GPI_EXPORT double gpi_get_signal_value_real(gpi_sim_hdl sig_hdl);
  */
 GPI_EXPORT long gpi_get_signal_value_long(gpi_sim_hdl sig_hdl);
 
+/** Get signal object value as little-endian 32-bit aval/bval word arrays.
+ *
+ * Bit k (0 = LSB) is encoded by `(bval[k/32] >> (k%32)) & 1` and
+ * `(aval[k/32] >> (k%32)) & 1`: `(0,0)='0'`, `(0,1)='1'`, `(1,0)='Z'`,
+ * `(1,1)='X'`. Unused upper bits in the top word are zeroed.
+ *
+ * @param sig_hdl   Signal object handle.
+ * @param aval      Output buffer of at least `num_words` 32-bit words.
+ * @param bval      Output buffer of at least `num_words` 32-bit words.
+ * @param num_words Number of 32-bit words in `aval` and `bval`.
+ * @return          `0` if 2-state (all `bval == 0`), `1` if 4-state
+ *                  (any `bval != 0`), or `-1` if unsupported or on error.
+ */
+GPI_EXPORT int gpi_get_signal_value_vec(gpi_sim_hdl sig_hdl, uint32_t *aval,
+                                        uint32_t *bval, size_t num_words);
+
 /** Get signal object name.
  * @param sig_hdl   Signal object handle.
  * @return          Object name.
@@ -387,6 +404,21 @@ GPI_EXPORT void gpi_set_signal_value_binstr(gpi_sim_hdl sig_hdl,
  */
 GPI_EXPORT void gpi_set_signal_value_str(gpi_sim_hdl sig_hdl, const char *str,
                                          gpi_set_action action);
+
+/** Set signal object value from little-endian 32-bit aval/bval word arrays.
+ *
+ * @param sig_hdl   Signal object handle.
+ * @param aval      Input buffer of `num_words` 32-bit words for a-values.
+ * @param bval      Optional input buffer of `num_words` 32-bit words for
+ *                  b-values, or `NULL` for all-zero (2-state) b-values.
+ * @param num_words Number of 32-bit words.
+ * @param action    Action to use.
+ * @return          `0` on success, `-1` if unsupported or on error.
+ */
+GPI_EXPORT int gpi_set_signal_value_vec(gpi_sim_hdl sig_hdl,
+                                        const uint32_t *aval,
+                                        const uint32_t *bval, size_t num_words,
+                                        gpi_set_action action);
 
 /** @} */  // End of group SigProps
 

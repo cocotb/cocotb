@@ -971,7 +971,7 @@ class ValueObjectBase(SimHandleBase, Generic[ValueGetT, ValueSetT]):
             value = _OldImmediate(value)
         self.value = value
 
-    @property
+    @cached_property
     def is_const(self) -> bool:
         """``True`` if the simulator object is immutable, e.g. a Verilog parameter or VHDL constant or generic."""
         return self._handle.get_const()
@@ -1232,7 +1232,7 @@ class _SignednessObjectMixin(SimHandleBase):
 
 
 class _SizedObjectMixin(SimHandleBase):
-    @property
+    @cached_property
     def size(self) -> int:
         """Return the number of bits in the simulation object.
 
@@ -1261,6 +1261,14 @@ class _LogicArrayObjectBase(
         # This does not hold for *every* LogicArrayObject (std_logic_vector or packed array).
         return {}
 
+    @cached_property
+    def _default_range(self) -> Range:
+        return Range(self.size - 1, "downto", 0)
+
+    @cached_property
+    def _value_bounds(self) -> tuple[int, int]:
+        return _int_bounds(self.size, None)
+
     def _set_value(
         self,
         value: LogicArray | Logic | int | str,
@@ -1269,7 +1277,7 @@ class _LogicArrayObjectBase(
         value_: str
         if isinstance(value, int):
             width = self.size
-            min_val, max_val = _int_bounds(width, None)
+            min_val, max_val = self._value_bounds
 
             if not min_val <= value <= max_val:
                 raise ValueError(
@@ -1283,10 +1291,28 @@ class _LogicArrayObjectBase(
             else:
                 if value < 0:
                     value += 1 << width
-                value_ = f"{value:0{width}b}"
                 return _schedule_write(
-                    self, self._handle.set_signal_val_binstr, action, value_
+                    self, self._handle.set_signal_val_vec, action, value
                 )
+
+        elif isinstance(value, LogicArray):
+            width = self.size
+            if len(value) != width:
+                raise ValueError(
+                    f"Cannot assign value of length {len(value)} to handle of length {width}"
+                )
+            int_val = value._value_as_int
+            if int_val is not None:
+                if width <= 32:
+                    return _schedule_write(
+                        self, self._handle.set_signal_val_int, action, int_val
+                    )
+                return _schedule_write(
+                    self, self._handle.set_signal_val_vec, action, int_val
+                )
+            return _schedule_write(
+                self, self._handle.set_signal_val_binstr, action, value._get_str()
+            )
 
         elif isinstance(value, str):
             value_ = value.replace("_", "")  # remove visual separators
@@ -1298,7 +1324,7 @@ class _LogicArrayObjectBase(
                     f"String literal contains invalid logic values: {nonliteral_str}"
                 )
 
-        elif isinstance(value, (LogicArray, Logic)):
+        elif isinstance(value, Logic):
             value_ = str(value)
 
         else:
@@ -1313,8 +1339,10 @@ class _LogicArrayObjectBase(
         _schedule_write(self, self._handle.set_signal_val_binstr, action, value_)
 
     def _get_value(self) -> LogicArray:
-        binstr = self._handle.get_signal_val_binstr()
-        return LogicArray._from_handle(value=binstr)
+        val = self._handle.get_signal_val_vec()
+        if type(val) is int:
+            return LogicArray._from_handle_int(val, self._default_range)
+        return LogicArray._from_handle(val, self._default_range)
 
     @deprecated(
         "`int(handle)` casts have been deprecated. Use `int(handle.value)` instead."
@@ -1451,7 +1479,7 @@ class _PackedStructUnionObjectBase(PackedObject[ValueObjectBase[Any, Any]]):
         """Return the current value of the simulation object as a :class:`.LogicArray`."""
         # The value is indexed [size-1:0], which always differs from the positional
         # indexing of cocotb 1.x, so there is no HDL range to compare against.
-        return LogicArray._from_handle(value=self._handle.get_signal_val_binstr())
+        return self._get_value()
 
     def __getitem__(self, index: int) -> ValueObjectBase[Any, Any]:
         raise TypeError(f"{self._path} is a packed {self._kind} and cannot be indexed")

@@ -16,6 +16,8 @@
 
 #include <cerrno>
 #include <cstdint>
+#include <string>
+#include <vector>
 
 #include "../utils.hpp"      // DEFER
 #include "./pygpi_priv.hpp"  // pygpi_logger_set_level, c_to_python, python_to_c
@@ -573,6 +575,86 @@ static PyObject *get_signal_val_long(gpi_hdl_Object<gpi_sim_hdl> *self,
     return PyLong_FromLong(result);
 }
 
+static inline uint32_t bswap32_if_be(uint32_t x) {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+    return ((x & 0x000000FFU) << 24) | ((x & 0x0000FF00U) << 8) |
+           ((x & 0x00FF0000U) >> 8) | ((x & 0xFF000000U) >> 24);
+#else
+    return x;
+#endif
+}
+
+static PyObject *get_signal_val_vec(gpi_hdl_Object<gpi_sim_hdl> *self,
+                                    PyObject *) {
+    const int width = gpi_get_num_elems(self->hdl);
+    if (width <= 0) {
+        return get_signal_val_binstr(self, NULL);
+    }
+
+    const size_t num_words = (static_cast<size_t>(width) + 31) / 32;
+    constexpr size_t STACK_WORDS = 128;
+    uint32_t stack_aval[STACK_WORDS];
+    uint32_t stack_bval[STACK_WORDS];
+    std::vector<uint32_t> heap_aval;
+    std::vector<uint32_t> heap_bval;
+    uint32_t *aval = stack_aval;
+    uint32_t *bval = stack_bval;
+    if (num_words > STACK_WORDS) {
+        heap_aval.resize(num_words);
+        heap_bval.resize(num_words);
+        aval = heap_aval.data();
+        bval = heap_bval.data();
+    }
+
+    const int rc = gpi_get_signal_value_vec(self->hdl, aval, bval, num_words);
+    if (rc == 0) {
+        // 2-state fast path: all bval words are zero.
+        if (num_words == 1) {
+            return PyLong_FromUnsignedLong(aval[0]);
+        }
+        if (num_words == 2) {
+            const unsigned long long v =
+                (static_cast<unsigned long long>(aval[1]) << 32) | aval[0];
+            return PyLong_FromUnsignedLongLong(v);
+        }
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+        for (size_t i = 0; i < num_words; ++i) {
+            aval[i] = bswap32_if_be(aval[i]);
+        }
+#endif
+#if PY_VERSION_HEX >= 0x030D0000
+        return PyLong_FromUnsignedNativeBytes(
+            aval, num_words * sizeof(uint32_t), Py_ASNATIVEBYTES_LITTLE_ENDIAN);
+#else
+        return _PyLong_FromByteArray(
+            reinterpret_cast<const unsigned char *>(aval),
+            num_words * sizeof(uint32_t), /*little_endian=*/1,
+            /*is_signed=*/0);
+#endif
+    }
+
+    if (rc == 1) {
+        // 4-state path: decode (bval, aval) directly to uppercase ASCII string.
+        PyObject *res = PyUnicode_New(width, 127);
+        if (res == NULL) {
+            return NULL;
+        }
+        Py_UCS1 *out = PyUnicode_1BYTE_DATA(res);
+        static const char LUT[4] = {'0', '1', 'Z', 'X'};
+        for (int bit = width - 1, idx = 0; bit >= 0; --bit, ++idx) {
+            const size_t w = static_cast<size_t>(bit) >> 5;
+            const unsigned int b = static_cast<unsigned int>(bit) & 31U;
+            const unsigned int code =
+                (((bval[w] >> b) & 1U) << 1) | ((aval[w] >> b) & 1U);
+            out[idx] = static_cast<Py_UCS1>(LUT[code]);
+        }
+        return res;
+    }
+
+    // Backend does not support vpiVectorVal (e.g., VHPI/FLI/GHDL): fall back.
+    return get_signal_val_binstr(self, NULL);
+}
+
 static PyObject *set_signal_val_binstr(gpi_hdl_Object<gpi_sim_hdl> *self,
                                        PyObject *args) {
     const char *binstr;
@@ -622,6 +704,96 @@ static PyObject *set_signal_val_int(gpi_hdl_Object<gpi_sim_hdl> *self,
     }
 
     gpi_set_signal_value_int(self->hdl, static_cast<int32_t>(value), action);
+    Py_RETURN_NONE;
+}
+
+static PyObject *set_signal_val_vec(gpi_hdl_Object<gpi_sim_hdl> *self,
+                                    PyObject *args) {
+    gpi_set_action action;
+    PyObject *value_obj;
+
+    if (!PyArg_ParseTuple(args, "iO:set_signal_val_vec", &action, &value_obj)) {
+        return NULL;
+    }
+    if (!PyLong_Check(value_obj)) {
+        PyErr_SetString(PyExc_TypeError,
+                        "set_signal_val_vec value must be an int");
+        return NULL;
+    }
+
+    const int width = gpi_get_num_elems(self->hdl);
+    if (width <= 0) {
+        gpi_set_signal_value_binstr(self->hdl, "", action);
+        Py_RETURN_NONE;
+    }
+
+    const size_t num_words = (static_cast<size_t>(width) + 31) / 32;
+    constexpr size_t STACK_WORDS = 128;
+    uint32_t stack_aval[STACK_WORDS];
+    std::vector<uint32_t> heap_aval;
+    uint32_t *aval = stack_aval;
+    if (num_words > STACK_WORDS) {
+        heap_aval.resize(num_words);
+        aval = heap_aval.data();
+    }
+
+    if (num_words == 1) {
+        unsigned long v = PyLong_AsUnsignedLong(value_obj);
+        if (v == static_cast<unsigned long>(-1) && PyErr_Occurred()) {
+            return NULL;
+        }
+        aval[0] = static_cast<uint32_t>(v);
+    } else if (num_words == 2) {
+        unsigned long long v = PyLong_AsUnsignedLongLong(value_obj);
+        if (v == static_cast<unsigned long long>(-1) && PyErr_Occurred()) {
+            return NULL;
+        }
+        aval[0] = static_cast<uint32_t>(v);
+        aval[1] = static_cast<uint32_t>(v >> 32);
+    } else {
+        const size_t nbytes = num_words * sizeof(uint32_t);
+#if PY_VERSION_HEX >= 0x030D0000
+        Py_ssize_t written = PyLong_AsNativeBytes(
+            value_obj, aval, static_cast<Py_ssize_t>(nbytes),
+            Py_ASNATIVEBYTES_LITTLE_ENDIAN | Py_ASNATIVEBYTES_UNSIGNED_BUFFER);
+        if (written < 0) {
+            return NULL;
+        }
+        if (static_cast<size_t>(written) > nbytes) {
+            PyErr_SetString(PyExc_OverflowError,
+                            "Integer value too large for signal width");
+            return NULL;
+        }
+#else
+        if (_PyLong_AsByteArray(reinterpret_cast<PyLongObject *>(value_obj),
+                                reinterpret_cast<unsigned char *>(aval), nbytes,
+                                /*little_endian=*/1, /*is_signed=*/0) < 0) {
+            return NULL;
+        }
+#endif
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+        for (size_t i = 0; i < num_words; ++i) {
+            aval[i] = bswap32_if_be(aval[i]);
+        }
+#endif
+    }
+
+    const int rc =
+        gpi_set_signal_value_vec(self->hdl, aval, NULL, num_words, action);
+    if (rc != 0) {
+        // Backend does not support vpiVectorVal (e.g., VHPI/FLI/GHDL):
+        // fall back to binary string.
+        std::string binstr(static_cast<size_t>(width), '0');
+        for (int bit = width - 1, idx = 0; bit >= 0; --bit, ++idx) {
+            const size_t w = static_cast<size_t>(bit) >> 5;
+            const unsigned int b = static_cast<unsigned int>(bit) & 31U;
+            if ((aval[w] >> b) & 1U) {
+                binstr[static_cast<size_t>(idx)] = '1';
+            }
+        }
+        gpi_set_signal_value_binstr(self->hdl, binstr.c_str(), action);
+    }
+
     Py_RETURN_NONE;
 }
 
@@ -1402,6 +1574,13 @@ static PyMethodDef sim_obj_methods[] = {
                "get_signal_val_binstr() -> str\n"
                "Get the value of a logic vector signal as a string of (``0``, "
                "``1``, ``X``, etc.), one element per character.")},
+    {"get_signal_val_vec", WRAP(get_signal_val_vec), METH_NOARGS,
+     PyDoc_STR("get_signal_val_vec($self)\n"
+               "--\n\n"
+               "get_signal_val_vec() -> int | str\n"
+               "Get the value of a logic vector signal as an unsigned int "
+               "when 2-state, or as a binary string when 4-state or when the "
+               "backend does not support vector word transfer.")},
     {"get_signal_val_real", WRAP(get_signal_val_real), METH_NOARGS,
      PyDoc_STR("get_signal_val_real($self)\n"
                "--\n\n"
@@ -1423,6 +1602,12 @@ static PyMethodDef sim_obj_methods[] = {
                "set_signal_val_binstr(action: int, value: str) -> None\n"
                "Set the value of a logic vector signal using a string of "
                "(``0``, ``1``, ``X``, etc.), one element per character.")},
+    {"set_signal_val_vec", WRAP(set_signal_val_vec), METH_VARARGS,
+     PyDoc_STR("set_signal_val_vec($self, action, value, /)\n"
+               "--\n\n"
+               "set_signal_val_vec(action: int, value: int) -> None\n"
+               "Set the value of a logic vector signal from an unsigned int "
+               "using binary vector word transfer when supported.")},
     {"set_signal_val_real", WRAP(set_signal_val_real), METH_VARARGS,
      PyDoc_STR("set_signal_val_real($self, action, value, /)\n"
                "--\n\n"

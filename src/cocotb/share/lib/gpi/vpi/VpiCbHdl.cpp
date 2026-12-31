@@ -234,11 +234,25 @@ int VpiValueCbHdl::run() {
     bool pass = false;
     switch (m_edge) {
         case GPI_RISING: {
-            pass = !strcmp(m_signal->get_signal_value_binstr(), "1");
+            if (m_signal->get_num_elems() == 1) {
+                s_vpi_value val = {vpiScalarVal, {NULL}};
+                vpi_get_value(m_signal->get_handle<vpiHandle>(), &val);
+                check_vpi_error();
+                pass = (val.value.scalar == vpi1);
+            } else {
+                pass = !strcmp(m_signal->get_signal_value_binstr(), "1");
+            }
             break;
         }
         case GPI_FALLING: {
-            pass = !strcmp(m_signal->get_signal_value_binstr(), "0");
+            if (m_signal->get_num_elems() == 1) {
+                s_vpi_value val = {vpiScalarVal, {NULL}};
+                vpi_get_value(m_signal->get_handle<vpiHandle>(), &val);
+                check_vpi_error();
+                pass = (val.value.scalar == vpi0);
+            } else {
+                pass = !strcmp(m_signal->get_signal_value_binstr(), "0");
+            }
             break;
         }
         case GPI_VALUE_CHANGE: {
