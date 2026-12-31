@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from argparse import Namespace
 from collections.abc import Mapping, Sequence
@@ -64,6 +65,14 @@ class FixtureRunner(Runner):
 
         if hasattr(request, "param"):
             self.build_dir /= _POSIX.sub("_", str(request.param)).strip("_")
+
+        # Pytest-xdist workers can run the same cocotb runner in parallel (replicas with different shards of
+        # cocotb tests). Each worker needs its own directory, otherwise they would overwrite each other
+        # HDL build artifacts and test results files.
+        worker: str = os.environ.get("PYTEST_XDIST_WORKER", "")
+
+        if worker:
+            self.build_dir /= _POSIX.sub("_", worker).strip("_")
 
         self.test_dir: Path = self.build_dir
         """Path to directory to run the tests in. Defaults to *build_dir*."""

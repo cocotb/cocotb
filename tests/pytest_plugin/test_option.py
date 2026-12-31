@@ -2,7 +2,7 @@
 # Licensed under the Revised BSD License, see LICENSE for details.
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Test :class:`cocotb_tools._pytest._option` module."""
+"""Test :class:`cocotb_tools.pytest._option` module."""
 
 from __future__ import annotations
 

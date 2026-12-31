@@ -2,7 +2,7 @@
 # Licensed under the Revised BSD License, see LICENSE for details.
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Test :mod:`cocotb_tools._pytest` module."""
+"""Test :mod:`cocotb_tools.pytest` module."""
 
 from __future__ import annotations
 
@@ -21,12 +21,12 @@ from pytest import (
     hookimpl,
 )
 
-from cocotb_tools._pytest.runner import _find_simulator
+from cocotb_tools.pytest.runner import _find_simulator
 
 #: List of plugin to enable
 PLUGINS: tuple[str, ...] = (
     "pytester",
-    "cocotb_tools._pytest.plugin",
+    "cocotb_tools.pytest.plugin",
 )
 
 TESTS_DIR: Path = Path(__file__).parent.parent.resolve()
@@ -85,7 +85,7 @@ def pytester_fixture(
         "--capture=no",
         "--strict-markers",
         "-p",
-        "cocotb_tools._pytest.plugin",
+        "cocotb_tools.pytest.plugin",
     ]
 
     # Prepare content for the ``pytest.ini`` file
@@ -181,8 +181,8 @@ def pytester_fixture(
         from pathlib import Path
         from pytest import Module, FixtureRequest, fixture
 
-        from cocotb_tools._pytest.runner import FixtureRunner
-        from cocotb_tools._pytest.fixtures import dut
+        from cocotb_tools.pytest.runner import FixtureRunner
+        from cocotb_tools.pytest.fixtures import dut
 
         DIR: Path = Path(__file__).parent.resolve()
 

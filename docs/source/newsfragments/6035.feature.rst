@@ -1,0 +1,1 @@
+The pytest plugin now distributes cocotb tests from the same cocotb runner between ``pytest-xdist`` workers by running a replica of the runner per worker, each with its own subset of cocotb tests.
