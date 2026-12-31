@@ -376,7 +376,7 @@ def test_pytest_plugin_regression_manager_with_sample_module(
         import pytest
         from pathlib import Path
         from typing import Callable
-        from cocotb_tools._pytest.runner import FixtureRunner
+        from cocotb_tools.pytest.runner import FixtureRunner
 
         DESIGNS_DIR: Path = Path(r"{designs_dir.as_posix()}")
 
