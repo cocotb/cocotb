@@ -276,3 +276,32 @@ def test_pytest_plugin_collect_only_environment_is_restored(
     assert not result.ret
     assert "COCOTB_PYTEST_COLLECT_ONLY" not in os.environ
     assert "COCOTB_PYTEST_COLLECT_REPORT_FILE" not in os.environ
+
+
+@pytest.mark.simulator_required
+def test_pytest_plugin_async_fixture_from_first_test(pytester: Pytester) -> None:
+    """Test that fixtures requested by the first cocotb test do not leak into the cocotb runner.
+
+    The cocotb runner is shared by all cocotb tests. Asynchronous fixtures can be set up only by the simulator.
+    """
+    pytester.makepyfile(
+        test_first="""
+        import pytest
+
+        @pytest.fixture
+        async def setup(dut):
+            pass
+
+        @pytest.mark.cocotb
+        async def test_1(dut, setup) -> None:
+            pass
+
+        @pytest.mark.cocotb
+        async def test_2(dut) -> None:
+            pass
+        """
+    )
+
+    result: RunResult = pytester.runpytest()
+    assert not result.ret
+    result.assert_outcomes(passed=2)

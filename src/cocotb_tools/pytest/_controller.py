@@ -348,7 +348,7 @@ class Controller:
                 fixtureinfo=FuncFixtureInfo(
                     argnames=argnames,
                     initialnames=argnames,
-                    names_closure=info.names_closure,
+                    names_closure=_runner_fixtures(info, fixture_name),
                     name2fixturedefs=info.name2fixturedefs,
                 ),
             )
@@ -511,3 +511,29 @@ def _add_shard_to_name(name: str, shard: int) -> str:
         return f"{name[:-1]}-shard{shard}]"
 
     return f"{name}[shard{shard}]"
+
+
+def _runner_fixtures(info: FuncFixtureInfo, dut_fixture: str) -> list[str]:
+    """Get names of fixtures that must be set up by cocotb runner in the main pytest process.
+
+    The first collected cocotb test creates the cocotb runner, but the cocotb runner is shared by all cocotb tests
+    that are using the same DUT fixture. Fixtures requested by that first cocotb test (for example asynchronous
+    ones) must not leak into the cocotb runner. They are set up only by the pytest sub-process (HDL simulator).
+    Dependencies of the DUT fixture are still resolved by pytest on demand.
+
+    Args:
+        info: Information about fixtures of the first collected cocotb test.
+        dut_fixture: Name of DUT fixture.
+
+    Returns:
+        Names of the DUT fixture and fixtures that are enabled for all tests (autouse), in the pytest order.
+    """
+    return [
+        name
+        for name in info.names_closure
+        if name == dut_fixture
+        or any(
+            getattr(fixturedef, "_autouse", False)
+            for fixturedef in info.name2fixturedefs.get(name, ())
+        )
+    ]
