@@ -352,6 +352,15 @@ _OPTIONS: tuple[Option, ...] = (
         """,
     ),
     Option(
+        "cocotb_collect_without_runner",
+        action="store_true",
+        description="""
+            Collect cocotb tests offline without building HDL designs and running HDL simulations.
+            Warning: collected cocotb tests in this way are without DUT context, they are not representing what cocotb exactly will run.
+            Usable only with the pytest --collectonly (--co) option.
+        """,
+    ),
+    Option(
         "gpi_log_level",
         choices=("trace", "debug", "info", "warning", "error", "critical"),
         description="""
