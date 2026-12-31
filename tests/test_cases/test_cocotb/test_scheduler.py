@@ -39,6 +39,7 @@ from cocotb.triggers import (
     Trigger,
     gather,
 )
+from cocotb_tools.sim_versions import GhdlVersion
 
 LANGUAGE = os.environ["TOPLEVEL_LANG"].lower().strip()
 
@@ -327,9 +328,13 @@ async def test_last_scheduled_write_wins(dut):
     assert dut.stream_in_data.value == 2
 
 
-# GHDL unable to put values on nested array types (gh-2588)
 @cocotb.test
-@cocotb.xfail(cocotb.SIM_NAME.lower().startswith("ghdl"), raises=Exception)
+@cocotb.xfail(
+    cocotb.SIM_NAME.lower().startswith("ghdl")
+    and GhdlVersion(cocotb.SIM_VERSION) < GhdlVersion("6.1.0"),
+    raises=Exception,
+    reason="GHDL before 6.1 cannot write arrays of vectors (gh-2588)",
+)
 async def test_last_scheduled_write_wins_array(dut):
     """
     Test that the last scheduled write for an *arrayed* signal handle is the value that is written.
