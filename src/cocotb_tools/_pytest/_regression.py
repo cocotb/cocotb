@@ -107,6 +107,8 @@ class RegressionManager:
         attachments: Iterable[Path | str] | None = None,
         collect_only: bool = False,
         collect_report_file: Path | str | None = None,
+        shard_index: int = 0,
+        shard_count: int = 1,
     ) -> None:
         """Create new instance of regression manager for cocotb tests.
 
@@ -124,6 +126,10 @@ class RegressionManager:
             collect_only: If :data:`True`, only collect cocotb tests.
             collect_report_file: Path to file where to store reports about collected cocotb tests.
                 Reports are stored in NDJSON (Newline Delimited JSON) format, one report per line.
+            shard_index: Index of shard (from 0 to ``shard_count - 1``) of cocotb tests to run.
+            shard_count: Number of shards. Collected cocotb tests are distributed between shards in round-robin
+                fashion. Used by cocotb runners replicated for pytest-xdist workers, so each worker runs
+                only a subset of cocotb tests. If 1, run all cocotb tests.
         """
         self._toplevel: str = toplevel
         """Name of top level."""
@@ -149,6 +155,12 @@ class RegressionManager:
             Path(collect_report_file) if collect_report_file else None
         )
         """Path to NDJSON file where to store reports about collected cocotb tests."""
+
+        self._shard_index: int = shard_index
+        """Index of shard of cocotb tests to run."""
+
+        self._shard_count: int = shard_count
+        """Number of shards of cocotb tests."""
 
         self._scheduled: bool = False
         self._index: int = 0
@@ -284,6 +296,31 @@ class RegressionManager:
         )
 
         return list(filter(None, map(self._collect, items)))
+
+    @hookimpl(trylast=True)
+    def pytest_collection_modifyitems(
+        self, session: Session, config: Config, items: list[Item]
+    ) -> None:
+        """Keep only cocotb tests that belong to the shard of this cocotb runner.
+
+        Called after other plugins and options (``-k``, ``-m``, ...) selected cocotb tests. All shards
+        see exactly the same list, so every cocotb test belongs to exactly one shard.
+
+        Args:
+            session: The pytest session object.
+            config: The pytest config object.
+            items: List of collected cocotb tests, modified in-place.
+        """
+        if self._shard_count <= 1:
+            return
+
+        selected: list[Item] = items[self._shard_index :: self._shard_count]
+        keep: set[int] = {id(item) for item in selected}
+        deselected: list[Item] = [item for item in items if id(item) not in keep]
+
+        if deselected:
+            config.hook.pytest_deselected(items=deselected)
+            items[:] = selected
 
     @hookimpl(tryfirst=True)
     def pytest_runtestloop(self, session: Session) -> bool:
