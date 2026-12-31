@@ -752,6 +752,16 @@ GpiObjHdl *VpiImpl::get_child_by_name(const std::string &name,
         LOG_DEBUG("Unable to create object '%s'", fq_name.c_str());
         return NULL;
     }
+#ifdef VERILATOR
+    // Verilator's VerilatedVpiPutHolder copies entBits() words of the parent
+    // variable on vpiInertialDelay vpiVectorVal writes rather than bitSize(),
+    // which overreads the vector buffer for packed slices and fields.
+    if (!owns_handle || is_packed_parent(parent->get_type())) {
+        if (auto *sig = dynamic_cast<VpiSignalObjHdl *>(new_obj)) {
+            sig->set_allow_vec_val(false);
+        }
+    }
+#endif
     return new_obj;
 }
 
@@ -922,6 +932,13 @@ GpiObjHdl *VpiImpl::get_child_by_index(int32_t index, GpiObjHdl *parent) {
         return NULL;
     }
     // LCOV_EXCL_STOP
+#ifdef VERILATOR
+    if (!owns_handle || is_packed_parent(obj_type)) {
+        if (auto *sig = dynamic_cast<VpiSignalObjHdl *>(new_obj)) {
+            sig->set_allow_vec_val(false);
+        }
+    }
+#endif
     return new_obj;
 }
 

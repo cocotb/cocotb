@@ -971,7 +971,7 @@ class ValueObjectBase(SimHandleBase, Generic[ValueGetT, ValueSetT]):
             value = _OldImmediate(value)
         self.value = value
 
-    @cached_property
+    @property
     def is_const(self) -> bool:
         """``True`` if the simulator object is immutable, e.g. a Verilog parameter or VHDL constant or generic."""
         return self._handle.get_const()
@@ -1232,7 +1232,7 @@ class _SignednessObjectMixin(SimHandleBase):
 
 
 class _SizedObjectMixin(SimHandleBase):
-    @cached_property
+    @property
     def size(self) -> int:
         """Return the number of bits in the simulation object.
 
@@ -1261,14 +1261,6 @@ class _LogicArrayObjectBase(
         # This does not hold for *every* LogicArrayObject (std_logic_vector or packed array).
         return {}
 
-    @cached_property
-    def _default_range(self) -> Range:
-        return Range(self.size - 1, "downto", 0)
-
-    @cached_property
-    def _value_bounds(self) -> tuple[int, int]:
-        return _int_bounds(self.size, None)
-
     def _set_value(
         self,
         value: LogicArray | Logic | int | str,
@@ -1277,7 +1269,7 @@ class _LogicArrayObjectBase(
         value_: str
         if isinstance(value, int):
             width = self.size
-            min_val, max_val = self._value_bounds
+            min_val, max_val = _int_bounds(width, None)
 
             if not min_val <= value <= max_val:
                 raise ValueError(
@@ -1340,9 +1332,9 @@ class _LogicArrayObjectBase(
 
     def _get_value(self) -> LogicArray:
         val = self._handle.get_signal_val_vec()
-        if type(val) is int:
-            return LogicArray._from_handle_int(val, self._default_range)
-        return LogicArray._from_handle(val, self._default_range)
+        if isinstance(val, int):
+            return LogicArray._from_handle_int(val, self.size)
+        return LogicArray._from_handle(val)
 
     @deprecated(
         "`int(handle)` casts have been deprecated. Use `int(handle.value)` instead."

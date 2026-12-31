@@ -6,6 +6,7 @@ from __future__ import annotations
 import copy
 import sys
 from collections.abc import Iterable, Iterator
+from functools import cache
 from math import ceil, log10
 from typing import Any, Literal, cast, overload
 
@@ -21,6 +22,11 @@ if sys.version_info >= (3, 10):
 
 _resolve_lh_table = str.maketrans({"L": "0", "H": "1"})
 _str_literals = frozenset("UX01ZWLH-")
+
+
+@cache
+def _default_range(width: int) -> Range:
+    return Range(width - 1, "downto", 0)
 
 
 def _int_from_binstr(binstr: str) -> int:
@@ -552,7 +558,7 @@ class LogicArray(AbstractMutableArray[Logic]):
         return LogicArray(value_as_int, range)
 
     @classmethod
-    def _from_handle(cls, value: str, range: Range | None = None) -> LogicArray:
+    def _from_handle(cls, value: str) -> LogicArray:
         # Used by cocotb.handle classes to make LogicArray from values gotten from the
         # simulator which we expect to be well-formed.
         # Values are required to be uppercase.
@@ -560,18 +566,18 @@ class LogicArray(AbstractMutableArray[Logic]):
         self._value_as_array = None
         self._value_as_int = None
         self._value_as_str = value
-        self._range = Range(len(value) - 1, "downto", 0) if range is None else range
+        self._range = _default_range(len(value))
         return self
 
     @classmethod
-    def _from_handle_int(cls, value: int, range: Range) -> LogicArray:
+    def _from_handle_int(cls, value: int, width: int) -> LogicArray:
         # Fast path used by cocotb.handle classes when the simulator returned a
         # 2-state unsigned integer directly via vpiVectorVal.
         self = cls.__new__(cls)
         self._value_as_array = None
         self._value_as_int = value
         self._value_as_str = None
-        self._range = range
+        self._range = _default_range(width)
         return self
 
     @property

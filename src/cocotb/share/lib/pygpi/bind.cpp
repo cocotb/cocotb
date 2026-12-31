@@ -575,14 +575,12 @@ static PyObject *get_signal_val_long(gpi_hdl_Object<gpi_sim_hdl> *self,
     return PyLong_FromLong(result);
 }
 
-static inline uint32_t bswap32_if_be(uint32_t x) {
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+static inline uint32_t bswap32_if_be(uint32_t x) {
     return ((x & 0x000000FFU) << 24) | ((x & 0x0000FF00U) << 8) |
            ((x & 0x00FF0000U) >> 8) | ((x & 0xFF000000U) >> 24);
-#else
-    return x;
-#endif
 }
+#endif
 
 static PyObject *get_signal_val_vec(gpi_hdl_Object<gpi_sim_hdl> *self,
                                     PyObject *) {

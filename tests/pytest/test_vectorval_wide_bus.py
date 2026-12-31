@@ -155,7 +155,11 @@ def test_vectorval_wide_bus(tmp_path: Path) -> None:
             test_module="test_wide_bus_mod",
             build_dir=tmp_path / "sim_build",
             timescale=("1ns", "1ps"),
-            extra_env={"PYTHONPATH": str(tmp_path) + os.pathsep + os.environ.get("PYTHONPATH", "")},
+            extra_env={
+                "PYTHONPATH": str(tmp_path)
+                + os.pathsep
+                + os.environ.get("PYTHONPATH", "")
+            },
         )
     finally:
         if str(tmp_path) in sys.path:

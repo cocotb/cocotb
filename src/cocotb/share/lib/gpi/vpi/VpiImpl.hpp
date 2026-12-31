@@ -245,10 +245,19 @@ class VpiSignalObjHdl : public GpiSignalObjHdl {
                                              int (*function)(void *),
                                              void *cb_data) override;
     int get_signed() override;
+    void set_allow_vec_val(bool allow) { m_allow_vec_val = allow; }
 
   private:
     int set_signal_value(s_vpi_value value, gpi_set_action action);
+    bool m_allow_vec_val = true;
 };
+
+#ifdef VERILATOR
+static inline bool is_packed_parent(gpi_objtype obj_type) {
+    return obj_type == GPI_PACKED_ARRAY || obj_type == GPI_PACKED_STRUCT ||
+           obj_type == GPI_PACKED_UNION || obj_type == GPI_LOGIC_ARRAY;
+}
+#endif
 
 class VpiIterator : public GpiIterator {
   public:

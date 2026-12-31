@@ -159,11 +159,10 @@ int VpiSignalObjHdl::get_signal_value_vec(uint32_t *aval, uint32_t *bval,
     (void)num_words;
     return -1;
 #else
-    if (m_num_elems <= 0) {
+    if (!m_allow_vec_val || m_num_elems <= 0) {
         return -1;
     }
-    const size_t expected_words =
-        (static_cast<size_t>(m_num_elems) + 31) / 32;
+    const size_t expected_words = (static_cast<size_t>(m_num_elems) + 31) / 32;
     if (num_words < expected_words) {
         return -1;
     }
@@ -258,11 +257,10 @@ int VpiSignalObjHdl::set_signal_value_vec(const uint32_t *aval,
     (void)action;
     return -1;
 #else
-    if (m_num_elems <= 0) {
+    if (!m_allow_vec_val || m_num_elems <= 0) {
         return -1;
     }
-    const size_t expected_words =
-        (static_cast<size_t>(m_num_elems) + 31) / 32;
+    const size_t expected_words = (static_cast<size_t>(m_num_elems) + 31) / 32;
     if (num_words < expected_words) {
         return -1;
     }
