@@ -649,6 +649,22 @@ The second part of the :py:mod:`cocotb_tools._pytest.plugin` is performed within
 * Handle coroutines (asynchronous functions) for requested fixtures, test setup, test call and test teardown.
 * Serialize test reports and send them via IPC to the main process (non-simulation environment).
 
+Parallel execution with pytest-xdist
+------------------------------------
+
+The `pytest-xdist`_ plugin schedules whole test functions, so a single cocotb runner would run all of its cocotb tests
+in one worker. To distribute cocotb tests from the same cocotb runner between workers, the plugin replicates the cocotb
+runner once per worker (for example ``-n 4`` creates ``dut[shard0]`` ... ``dut[shard3]``). Each replica runs HDL
+simulation with only its own subset (shard) of cocotb tests. Every cocotb test is run exactly once.
+
+* Identifiers of cocotb tests do not depend on the number of workers (``test_module.py::dut::test_module.test_name``).
+* Each worker uses its own build directory (``<build_dir>/<worker>``, for example ``gw0``). This works when
+  :py:class:`cocotb_tools._pytest.runner.FixtureRunner` is used. DUT fixtures that build HDL design in other ways
+  must not share build and test directories between workers.
+* Every replica sets up the DUT fixture, so the HDL design is built once per worker.
+* Distribution modes that group tests (``--dist loadscope`` or ``--dist loadfile``) keep all replicas in one worker
+  and run them sequentially.
+* ``--collect-only`` does not replicate cocotb runners.
 
 .. _pytest-plugin-options:
 
