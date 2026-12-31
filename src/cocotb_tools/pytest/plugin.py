@@ -32,16 +32,16 @@ from pytest import (
 import cocotb
 import cocotb.handle
 from cocotb.handle import SimHandleBase
-from cocotb_tools._pytest._compat import Compat
-from cocotb_tools._pytest._controller import Controller
-from cocotb_tools._pytest._logging import Logging
-from cocotb_tools._pytest._option import (
+from cocotb_tools.pytest._compat import Compat
+from cocotb_tools.pytest._controller import Controller
+from cocotb_tools.pytest._logging import Logging
+from cocotb_tools.pytest._option import (
     Option,
     add_options_to_parser,
     populate_ini_to_options,
 )
-from cocotb_tools._pytest.mark import _register_markers
-from cocotb_tools._pytest.runner import FixtureRunner
+from cocotb_tools.pytest.mark import _register_markers
+from cocotb_tools.pytest.runner import FixtureRunner
 from cocotb_tools.runner import SUPPORTED_RUNNERS
 
 #: The default list of Python callables that start up the Python cosimulation environment.
@@ -52,7 +52,7 @@ _PYGPI_USERS: tuple[str, ...] = (
 )
 
 #: Pytest as regression manager for cocotb tests
-_ENTRY_POINT: str = "cocotb_tools._pytest._init:run_regression"
+_ENTRY_POINT: str = "cocotb_tools.pytest._init:run_regression"
 
 if TYPE_CHECKING:
     from typing import TypeAlias

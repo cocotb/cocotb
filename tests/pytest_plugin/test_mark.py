@@ -2,13 +2,13 @@
 # Licensed under the Revised BSD License, see LICENSE for details.
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Test :class:`cocotb_tools._pytest.mark` module."""
+"""Test :class:`cocotb_tools.pytest.mark` module."""
 
 from __future__ import annotations
 
 from pytest import MarkDecorator
 
-from cocotb_tools._pytest import mark
+from cocotb_tools.pytest import mark
 
 
 def test_pytest_plugin_mark_cocotb() -> None:

@@ -53,9 +53,9 @@ from pytest import (
 
 import cocotb
 from cocotb_tools import _env
-from cocotb_tools._pytest._collector import CocotbRunner
-from cocotb_tools._pytest._handle import MockSimHandle
-from cocotb_tools._pytest._junitxml import JUnitXML
+from cocotb_tools.pytest._collector import CocotbRunner
+from cocotb_tools.pytest._handle import MockSimHandle
+from cocotb_tools.pytest._junitxml import JUnitXML
 
 #: Map scopes to scope classes
 SCOPES: dict[str, type] = {

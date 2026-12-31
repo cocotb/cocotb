@@ -15,7 +15,7 @@ from textwrap import dedent
 import pytest
 from pytest import Pytester, RunResult
 
-from cocotb_tools._pytest._controller import _add_shard_to_name
+from cocotb_tools.pytest._controller import _add_shard_to_name
 
 pytest.importorskip("xdist")
 

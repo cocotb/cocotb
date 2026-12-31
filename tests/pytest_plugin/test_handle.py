@@ -2,13 +2,13 @@
 # Licensed under the Revised BSD License, see LICENSE for details.
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Test the :class:`cocotb_tools._pytest._handle.MockSimHandle` class that is mocking the :data:`cocotb.top` handle."""
+"""Test the :class:`cocotb_tools.pytest._handle.MockSimHandle` class that is mocking the :data:`cocotb.top` handle."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from cocotb_tools._pytest._handle import MockSimHandle
+from cocotb_tools.pytest._handle import MockSimHandle
 
 
 def test_pytest_plugin_handle_sim_mock() -> None:

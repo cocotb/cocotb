@@ -11,7 +11,7 @@ the ``cocotb.top`` handle and the real design are available. The flow is:
    (implicit test function that runs HDL simulation) with the :class:`CocotbRunner` collector.
 2. :class:`CocotbRunner` runs the cocotb runner (fixtures setup, HDL build, HDL simulation, fixtures teardown)
    with the ``COCOTB_PYTEST_COLLECT_ONLY`` environment variable set.
-3. Pytest sub-process (:class:`cocotb_tools._pytest._regression.RegressionManager`) collects only cocotb tests
+3. Pytest sub-process (:class:`cocotb_tools.pytest._regression.RegressionManager`) collects only cocotb tests
    and stores collect reports in the file provided by the ``COCOTB_PYTEST_COLLECT_REPORT_FILE``
    environment variable. It does not run them. The file is in NDJSON (Newline Delimited JSON) format,
    one report per line, one line per collected Python module.

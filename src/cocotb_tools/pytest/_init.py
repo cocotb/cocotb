@@ -12,7 +12,7 @@ from typing import cast
 import cocotb
 import cocotb.regression
 from cocotb_tools import _env
-from cocotb_tools._pytest._regression import RegressionManager
+from cocotb_tools.pytest._regression import RegressionManager
 
 
 def run_regression() -> None:
