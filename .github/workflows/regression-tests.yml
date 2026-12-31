@@ -209,8 +209,15 @@ jobs:
         brew install icarus-verilog
 
       # Install GHDL
-    - name: Set up GHDL (Ubuntu)
-      if: startsWith(matrix.os, 'ubuntu') && matrix.sim == 'ghdl'
+    - name: Set up GHDL (Ubuntu - release)
+      if: matrix.os == 'ubuntu-24.04' && matrix.sim == 'ghdl'
+      uses: ghdl/setup-ghdl@v1
+      with:
+        version: ${{matrix.sim-version}}
+        backend: mcode
+    # Older releases use legacy archives, and the master job tests the Git ref.
+    - name: Set up GHDL (Ubuntu - source)
+      if: matrix.os == 'ubuntu-22.04' && matrix.sim == 'ghdl'
       run: |
         sudo apt install -y --no-install-recommends gnat
         git clone https://github.com/ghdl/ghdl.git

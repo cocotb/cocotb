@@ -19,7 +19,7 @@ from cocotb.handle import (
     _HierarchyObjectBase,
 )
 from cocotb.triggers import Timer
-from cocotb_tools.sim_versions import VerilatorVersion, XceliumVersion
+from cocotb_tools.sim_versions import GhdlVersion, VerilatorVersion, XceliumVersion
 
 SIM_NAME = cocotb.SIM_NAME.lower()
 LANGUAGE = os.environ["TOPLEVEL_LANG"].lower().strip()
@@ -295,7 +295,11 @@ async def test_discover_all(dut):
         dut.port_rec_out  # noqa: B018
 
     if cocotb.SIM_NAME.lower().startswith("ghdl"):
-        pass_total = 56
+        pass_total = 70
+        if GhdlVersion(cocotb.SIM_VERSION) < GhdlVersion("6.1.0"):
+            pass_total -= 8  # param_* generics other than param_rec
+            pass_total -= 2  # port_real_out and sig_real
+            pass_total -= 4  # port_rec_out, sig_rec, and their .a members
     elif (
         LANGUAGE in ["vhdl"]
         and cocotb.SIM_NAME.lower().startswith("modelsim")
