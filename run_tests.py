@@ -59,6 +59,7 @@ def main() -> int:
             else:
                 examples.append("mixed_signal/tests")
             examples.append("first_steps")
+            examples.append("memory_model")
         suites.extend(repo_root / "examples" / example for example in examples)
 
     failed = 0
