@@ -1283,10 +1283,28 @@ class _LogicArrayObjectBase(
             else:
                 if value < 0:
                     value += 1 << width
-                value_ = f"{value:0{width}b}"
                 return _schedule_write(
-                    self, self._handle.set_signal_val_binstr, action, value_
+                    self, self._handle.set_signal_val_vec, action, value
                 )
+
+        elif isinstance(value, LogicArray):
+            width = self.size
+            if len(value) != width:
+                raise ValueError(
+                    f"Cannot assign value of length {len(value)} to handle of length {width}"
+                )
+            int_val = value._value_as_int
+            if int_val is not None:
+                if width <= 32:
+                    return _schedule_write(
+                        self, self._handle.set_signal_val_int, action, int_val
+                    )
+                return _schedule_write(
+                    self, self._handle.set_signal_val_vec, action, int_val
+                )
+            return _schedule_write(
+                self, self._handle.set_signal_val_binstr, action, value._get_str()
+            )
 
         elif isinstance(value, str):
             value_ = value.replace("_", "")  # remove visual separators
@@ -1298,7 +1316,7 @@ class _LogicArrayObjectBase(
                     f"String literal contains invalid logic values: {nonliteral_str}"
                 )
 
-        elif isinstance(value, (LogicArray, Logic)):
+        elif isinstance(value, Logic):
             value_ = str(value)
 
         else:
@@ -1313,8 +1331,10 @@ class _LogicArrayObjectBase(
         _schedule_write(self, self._handle.set_signal_val_binstr, action, value_)
 
     def _get_value(self) -> LogicArray:
-        binstr = self._handle.get_signal_val_binstr()
-        return LogicArray._from_handle(value=binstr)
+        val = self._handle.get_signal_val_vec()
+        if isinstance(val, int):
+            return LogicArray._from_handle_int(val, self.size)
+        return LogicArray._from_handle(val)
 
     @deprecated(
         "`int(handle)` casts have been deprecated. Use `int(handle.value)` instead."
@@ -1451,7 +1471,7 @@ class _PackedStructUnionObjectBase(PackedObject[ValueObjectBase[Any, Any]]):
         """Return the current value of the simulation object as a :class:`.LogicArray`."""
         # The value is indexed [size-1:0], which always differs from the positional
         # indexing of cocotb 1.x, so there is no HDL range to compare against.
-        return LogicArray._from_handle(value=self._handle.get_signal_val_binstr())
+        return self._get_value()
 
     def __getitem__(self, index: int) -> ValueObjectBase[Any, Any]:
         raise TypeError(f"{self._path} is a packed {self._kind} and cannot be indexed")

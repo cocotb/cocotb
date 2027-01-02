@@ -464,6 +464,14 @@ GpiIterator::Status VpiIterator::next_handle(std::string &name, GpiObjHdl **hdl,
     new_obj =
         vpi_impl->create_gpi_obj_from_handle(obj, name, fq_name, owns_handle);
     if (new_obj) {
+#ifdef VERILATOR
+        if (!owns_handle ||
+            (m_parent && is_packed_parent(m_parent->get_type()))) {
+            if (auto *sig = dynamic_cast<VpiSignalObjHdl *>(new_obj)) {
+                sig->set_allow_vec_val(false);
+            }
+        }
+#endif
         *hdl = new_obj;
         return GpiIterator::NATIVE;
     } else {

@@ -504,6 +504,12 @@ long gpi_get_signal_value_long(gpi_sim_hdl sig_hdl) {
     return obj_hdl->get_signal_value_long();
 }
 
+int gpi_get_signal_value_vec(gpi_sim_hdl sig_hdl, uint32_t *aval,
+                             uint32_t *bval, size_t num_words) {
+    GpiSignalObjHdl *obj_hdl = static_cast<GpiSignalObjHdl *>(sig_hdl);
+    return obj_hdl->get_signal_value_vec(aval, bval, num_words);
+}
+
 const char *gpi_get_signal_name_str(gpi_sim_hdl sig_hdl) {
     GpiSignalObjHdl *obj_hdl = static_cast<GpiSignalObjHdl *>(sig_hdl);
     return obj_hdl->get_name_str();
@@ -563,6 +569,13 @@ void gpi_set_signal_value_real(gpi_sim_hdl sig_hdl, double value,
                                gpi_set_action action) {
     GpiSignalObjHdl *obj_hdl = static_cast<GpiSignalObjHdl *>(sig_hdl);
     obj_hdl->set_signal_value(value, action);
+}
+
+int gpi_set_signal_value_vec(gpi_sim_hdl sig_hdl, const uint32_t *aval,
+                             const uint32_t *bval, size_t num_words,
+                             gpi_set_action action) {
+    GpiSignalObjHdl *obj_hdl = static_cast<GpiSignalObjHdl *>(sig_hdl);
+    return obj_hdl->set_signal_value_vec(aval, bval, num_words, action);
 }
 
 int gpi_get_num_elems(gpi_sim_hdl obj_hdl) { return obj_hdl->get_num_elems(); }

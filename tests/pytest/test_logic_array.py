@@ -652,3 +652,32 @@ def test_from_unsigned_wrap():
     assert LogicArray.from_unsigned(20, 4, on_overflow="wrap") == LogicArray("0100")
     with pytest.raises(ValueError):
         LogicArray.from_unsigned(10, 4, on_overflow="6789")
+
+
+def test_from_handle_int_and_range_parity():
+    for width in (1, 32, 33, 64, 65, 100, 512, 1024):
+        r = Range(width - 1, "downto", 0)
+        for val in (0, 1, (1 << width) - 1, (1 << (width - 1)) | 1):
+            la_int = LogicArray._from_handle_int(val, width)
+            la_str = LogicArray._from_handle(f"{val:0{width}b}")
+            assert la_int.range == r
+            assert la_str.range == r
+            assert la_int.to_unsigned() == val
+            assert int(la_int) == val
+            assert la_int.to_signed() == la_str.to_signed()
+            assert str(la_int) == str(la_str)
+            assert la_int == la_str
+
+    # 4-state X/Z handling via _from_handle
+    pat = "01XZ" * 16
+    r64 = Range(63, "downto", 0)
+    la_4s = LogicArray._from_handle(pat)
+    assert str(la_4s) == pat
+    assert la_4s.range == r64
+    assert not la_4s.is_resolvable
+    with pytest.raises(ValueError):
+        la_4s.to_unsigned()
+    with pytest.raises(ValueError):
+        la_4s.to_signed()
+    with pytest.raises(ValueError):
+        int(la_4s)
