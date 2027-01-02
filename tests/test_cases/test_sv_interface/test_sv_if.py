@@ -4,8 +4,7 @@
 from __future__ import annotations
 
 import cocotb
-from cocotb.handle import ArrayObject, HierarchyArrayObject
-from cocotb_tools.sim_versions import VerilatorVersion
+from cocotb.handle import HierarchyArrayObject, HierarchyObject
 
 
 @cocotb.test()
@@ -18,39 +17,37 @@ async def test_sv_if(dut):
     assert hasattr(dut.sv_if_i, "c")
 
 
-SIM_NAME = cocotb.SIM_NAME.lower()
-verilator_less_than_5024 = SIM_NAME.startswith("verilator") and VerilatorVersion(
-    cocotb.SIM_VERSION
-) < VerilatorVersion("5.024")
-
-
-# Verilator before 5.024 doesn't support interface arrays (gh-3824)
-@cocotb.test
-@cocotb.xfail(verilator_less_than_5024, raises=AttributeError)
+@cocotb.test()
 async def test_sv_intf_arr_type(dut):
     """Test that interface arrays are the correct type"""
 
-    print(dut.sv_if_arr)
-
-    if cocotb.SIM_NAME.lower().startswith(("xmsim", "modelsim", "riviera")):
-        assert isinstance(dut.sv_if_arr, ArrayObject)
-    else:
-        # This is correct
-        assert isinstance(dut.sv_if_arr, HierarchyArrayObject)
+    assert isinstance(dut.sv_if_arr, HierarchyArrayObject)
 
 
-# Verilator before 5.024 doesn't support interface arrays (gh-3824)
-@cocotb.test
-@cocotb.xfail(verilator_less_than_5024, raises=AttributeError)
-@cocotb.xfail(SIM_NAME.startswith("riviera"))
+@cocotb.test()
+async def test_sv_intf_arr_bounds(dut):
+    for array, indices in ((dut.descending, [3, 2]), (dut.singleton, [5])):
+        assert isinstance(array, HierarchyArrayObject)
+        # Arrays reconstructed from individual scopes have no declared range.
+        if array._handle.get_range()[2] == cocotb.simulator.RANGE_NO_DIR:
+            dut._log.info("%s: no declared range reported", array._path)
+        else:
+            dut._log.info("%s: %s", array._path, array.range)
+            assert list(array.range) == indices
+        for i in indices:
+            assert isinstance(array[i], HierarchyObject)
+            assert array[i].a._path == f"{array._path}[{i}].a"
+        assert len(array) == len(indices)
+        assert list(array) == [array[i] for i in sorted(indices)]
+
+
+@cocotb.test()
 async def test_sv_intf_arr_len(dut):
     """Test that interface array length is correct"""
     assert len(dut.sv_if_arr) == 3
 
 
-# Verilator before 5.024 doesn't support interface arrays (gh-3824)
-@cocotb.test
-@cocotb.xfail(verilator_less_than_5024, raises=AttributeError)
+@cocotb.test()
 async def test_sv_intf_arr_access(dut):
     """Test that interface array objects can be accessed"""
     for i in range(3):
@@ -59,10 +56,7 @@ async def test_sv_intf_arr_access(dut):
         assert hasattr(dut.sv_if_arr[i], "c")
 
 
-# Verilator before 5.024 doesn't support interface arrays (gh-3824)
-@cocotb.test
-@cocotb.xfail(verilator_less_than_5024, raises=AttributeError)
-@cocotb.xfail(SIM_NAME.startswith("riviera"))
+@cocotb.test()
 async def test_sv_intf_arr_iteration(dut):
     """Test that interface arrays can be iterated"""
     count = 0
