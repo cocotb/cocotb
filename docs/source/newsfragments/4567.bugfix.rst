@@ -1,0 +1,1 @@
+Fixed VHPI logging an error when querying a nonexistent member of a VHDL record.
