@@ -40,13 +40,22 @@ riviera_before_2025_04 = SIM_NAME.startswith("riviera") and RivieraVersion(
 ) < RivieraVersion("2025.04")
 
 
-# GHDL is unable to access signals in generate loops (gh-2594)
-# Verilator doesn't support vpiGenScope or vpiGenScopeArray (gh-1884)
-# VCS is unable to access signals in generate loops (gh-4328)
 @cocotb.test
-@cocotb.xfail(SIM_NAME.startswith("ghdl"), raises=IndexError)
 @cocotb.xfail(
-    SIM_NAME.startswith("verilator") or "vcs" in SIM_NAME, raises=AttributeError
+    SIM_NAME.startswith("ghdl"),
+    reason="GHDL is unable to access signals in generate loops (gh-2594)",
+    raises=IndexError,
+)
+@cocotb.xfail(
+    "vcs" in SIM_NAME,
+    reason="VCS is unable to access signals in generate loops (gh-4328)",
+    raises=AttributeError,
+)
+@cocotb.xfail(
+    SIM_NAME.startswith("verilator")
+    and VerilatorVersion(SIM_VERSION) < VerilatorVersion("5.055"),
+    reason="These scopes rely on implicit genvar localparams added in Verilator 5.055",
+    raises=AttributeError,
 )
 async def pseudo_region_access(dut):
     """Test that pseudo-regions are accessible before iteration"""

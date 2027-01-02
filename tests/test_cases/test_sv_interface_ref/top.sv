@@ -50,7 +50,7 @@ module sub (
   sv_if.mp sv_if_modport_ref_scalar_to_up
 );
   // Keep the ports visible through VPI.
-  /* verilator public_module */
+  /* verilator no_inline_module */
   logic sub_sig;
 endmodule
 

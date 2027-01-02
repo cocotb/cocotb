@@ -6,15 +6,24 @@
 from __future__ import annotations
 
 import cocotb
+from cocotb_tools.sim_versions import VerilatorVersion
 
 
-# GHDL is unable to access signals in generate loops (gh-2594)
-# Verilator doesn't support vpiGenScope or vpiGenScopeArray (gh-1884)
-# VCS is unable to access signals in generate loops
 @cocotb.test
-@cocotb.xfail(cocotb.SIM_NAME.lower().startswith("ghdl"), raises=AssertionError)
 @cocotb.xfail(
-    cocotb.SIM_NAME.lower().startswith("verilator") or "vcs" in cocotb.SIM_NAME.lower(),
+    cocotb.SIM_NAME.lower().startswith("ghdl"),
+    reason="GHDL is unable to access signals in generate loops (gh-2594)",
+    raises=AssertionError,
+)
+@cocotb.xfail(
+    "vcs" in cocotb.SIM_NAME.lower(),
+    reason="VCS is unable to access signals in generate loops",
+    raises=AttributeError,
+)
+@cocotb.xfail(
+    cocotb.SIM_NAME.lower().startswith("verilator")
+    and VerilatorVersion(cocotb.SIM_VERSION) < VerilatorVersion("5.055"),
+    reason="These scopes rely on implicit genvar localparams added in Verilator 5.055",
     raises=AttributeError,
 )
 async def test_distinct_generates(dut):
