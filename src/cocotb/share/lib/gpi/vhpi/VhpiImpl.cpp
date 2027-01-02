@@ -329,7 +329,13 @@ GpiObjHdl *VhpiImpl::create_gpi_obj_from_handle(vhpiHandleT new_hdl,
     gpi_objtype gpi_type;
     GpiObjHdl *new_obj = NULL;
 
-    if (vhpiVerilog == (type = vhpi_get(vhpiKindP, new_hdl))) {
+    type = vhpi_get(vhpiKindP, new_hdl);
+    if (type == vhpiUndefined || type == 0) {
+        LOG_DEBUG("VHPI: Invalid handle kind (%d) for %s", type,
+                  fq_name.c_str());
+        return NULL;
+    }
+    if (vhpiVerilog == type) {
         LOG_DEBUG("VHPI: vhpiVerilog returned from vhpi_get(vhpiType, ...)");
         return NULL;
     }

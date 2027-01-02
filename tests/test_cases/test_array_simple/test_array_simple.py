@@ -170,6 +170,43 @@ async def test_struct_unpacked(dut):
 
 
 @cocotb.test()
+@cocotb.xfail(
+    SIM_NAME.startswith("ghdl"),
+    reason="GHDL unable to access record signals (gh-2591)",
+    raises=AttributeError,
+)
+@cocotb.xfail(
+    SIM_NAME.startswith("verilator")
+    and VerilatorVersion(cocotb.SIM_VERSION) < VerilatorVersion("5.050"),
+    reason="Verilator before 5.050 doesn't support VPI access to unpacked struct members (gh-1275)",
+    raises=AttributeError,
+)
+@cocotb.xfail(
+    SIM_NAME.startswith("riviera") and LANGUAGE == "verilog",
+    reason="Riviera-PRO does not discover inout_if correctly over VPI (gh-3587, gh-3933)",
+    raises=AttributeError,
+)
+async def test_struct_unpacked_invalid_member(dut):
+    """Test accessing a nonexistent struct/record member does not log a GPI error (gh-4567)."""
+    errors: list[logging.LogRecord] = []
+
+    class ErrorCollector(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            if record.levelno >= logging.ERROR:
+                errors.append(record)
+
+    gpi_logger = logging.getLogger("gpi")
+    handler = ErrorCollector()
+    gpi_logger.addHandler(handler)
+    try:
+        assert not hasattr(dut.inout_if, "nonexistent_member")
+    finally:
+        gpi_logger.removeHandler(handler)
+
+    assert not errors, [r.getMessage() for r in errors]
+
+
+@cocotb.test()
 async def test_exceptions(dut):
     """Test that correct Exceptions are raised."""
     with pytest.raises(TypeError):
