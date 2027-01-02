@@ -175,18 +175,17 @@ class Range(Sequence[int]):
     def index(
         self, value: Any, start: int | None = None, stop: int | None = None, /
     ) -> int:
-        if start is not None or stop is not None:
-            if start is None:
-                start = 0
-            elif start < 0:
-                raise ValueError("start must be non-negative")
-            if stop is None:
-                stop = len(self)
-            elif stop < 0:
-                # A stop before the first offset gives an empty search.
-                stop = 0
-            return super().index(value, start, stop)
-        return self._range.index(value)
+        """Return the zero-based position of *value* in the range.
+
+        Negative *start* and *stop* offsets count from the end.
+        The *stop* offset is exclusive.
+        """
+        if start is None and stop is None:
+            return self._range.index(value)
+        start = 0 if start is None else start
+        if stop is None:
+            return super().index(value, start)
+        return super().index(value, start, stop)
 
     def __copy__(self) -> Range:
         return Range.from_range(self._range)
