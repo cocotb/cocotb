@@ -21,9 +21,13 @@ def test_to_range():
     assert list(reversed(r)) == [8, 7, 6, 5, 4, 3, 2, 1]
     assert r[0] == 1
     assert r[7] == 8
+    assert r[-1] == 8
     with pytest.raises(IndexError):
         r[8]
+    with pytest.raises(IndexError):
+        r[-9]
     assert r[3:7] == Range(4, "to", 7)
+    assert r[-5:-1] == Range(4, "to", 7)
     assert 8 in r
     assert 10 not in r
     assert r.index(7) == 6
@@ -65,9 +69,11 @@ def test_downto_range():
     assert list(reversed(r)) == [-3, -2, -1, 0, 1, 2, 3, 4]
     assert r[0] == 4
     assert r[7] == -3
+    assert r[-1] == -3
     with pytest.raises(IndexError):
         r[8]
     assert r[3:7] == Range(1, "downto", -2)
+    assert r[-5:-1] == Range(1, "downto", -2)
     assert 0 in r
     assert 10 not in r
     assert r.index(2) == 2
@@ -104,6 +110,7 @@ def test_range_index_start_stop():
     assert r.index(0, 1) == 3
     assert r.index(1, 1, 3) == 2
     assert r.index(3, None, 2) == 0
+    assert r.index(1, -3, -1) == 2
     with pytest.raises(ValueError):
         r.index(0, 1, 3)
     with pytest.raises(ValueError):
@@ -280,8 +287,11 @@ def test_index() -> None:
     # stop is before start of range, will never find
     with pytest.raises(ValueError):
         r.index(3, 0, -10)
-    # negative bounds do not count from the end
+    # Negative bounds count from the end, with an exclusive stop.
+    assert r.index(3, None, -1) == 2
+    assert r.index(5, -1) == 4
+    assert r.index(1, -10) == 0
     with pytest.raises(ValueError):
-        r.index(3, None, -1)
-    with pytest.raises(ValueError, match="start must be non-negative"):
-        r.index(5, -1)
+        r.index(3, -1)
+    with pytest.raises(ValueError):
+        r.index(5, None, -1)
