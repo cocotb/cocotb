@@ -84,6 +84,14 @@ For example, add the following code at the end:
     if __name__ == "__main__":
         test_simple_dff_runner()
 
+.. note::
+    With the ``questa`` and ``riviera`` runners, call :meth:`.Runner.build`
+    before each call to :meth:`.Runner.test` and leave ``test_dir`` unset.
+    This runs the simulation in the build directory.
+    If you reuse a build or run the simulation in another directory,
+    the simulator may fail to find the compiled design.
+
+
 .. _runner-checking-results:
 
 Checking test results
