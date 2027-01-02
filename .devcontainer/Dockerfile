@@ -7,7 +7,7 @@ FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
 
 # See https://github.com/devcontainers/images/tree/main/src/base-ubuntu/history
 # for a description of what's in this base image.
-FROM mcr.microsoft.com/devcontainers/base:2-ubuntu-24.04
+FROM mcr.microsoft.com/devcontainers/base:3-ubuntu24.04
 
 RUN apt-get update && export DEBIAN_FRONTEND=noninteractive \
     && apt-get -y install --no-install-recommends \

@@ -34,7 +34,7 @@ repos:
     exclude: "^docs/source/diagrams/(svg|xml)/"
 
 - repo: https://github.com/henryiii/validate-pyproject-schema-store
-  rev: "2026.12.19"
+  rev: "2026.12.27"
   hooks:
     - id: validate-pyproject
       files: pyproject.toml
@@ -47,6 +47,12 @@ repos:
     language: system
     pass_filenames: false
     always_run: true
+  - id: "newsfragments"
+    name: check newsfragments
+    entry: python scripts/check_newsfragments.py
+    language: python
+    files: "^docs/source/newsfragments/"
+    exclude: "/README\\.rst$"
 
 - repo: https://github.com/codespell-project/codespell
   rev: v2.4.3

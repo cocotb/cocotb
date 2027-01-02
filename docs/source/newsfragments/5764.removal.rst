@@ -1,1 +1,1 @@
-``len()`` on :class:`.HierarchyObject`, :class:`.LogicObject`, :class:`.IntegerObject`, and :class:`.EnumObject` is deprecated. Use the ``size`` property to get the number of bits of a value object.
+``len()`` on :class:`~cocotb.handle.HierarchyObject`, :class:`~cocotb.handle.LogicObject`, :class:`~cocotb.handle.IntegerObject`, and :class:`~cocotb.handle.EnumObject` is deprecated. Use the ``size`` property to get the number of bits of a value object.

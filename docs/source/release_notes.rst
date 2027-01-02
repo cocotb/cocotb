@@ -493,7 +493,7 @@ Bugfixes
 --------
 
 - Fixed Verilator not writing coverage files in some cases. (:pr:`1478`)
-- The :external+cocotb18:data:`Regression Manager <cocotb.regression_manager>` now correctly handles exceptions raised in tests when the exceptions inherit from `BaseException`. (:pr:`3196`)
+- The :external+cocotb18:data:`Regression Manager <cocotb.regression_manager>` now correctly handles exceptions raised in tests when the exceptions inherit from ``BaseException``. (:pr:`3196`)
 - Fix a performance regression when using Questa with FLI introduced in cocotb 1.7.0. (:pr:`3229`)
 - Adds support for packed union in SystemVerilog when using Cadence Xcelium. (:pr:`3239`)
 - Fixed :class:`RecursionError` caused by certain corner cases in the scheduler. (:pr:`3267`)
@@ -710,7 +710,7 @@ Bugfixes
 
 - Assigning Python integers to signals greater than 32 bits wide will now work correctly for negative values. (:pr:`913`)
 - Fix GHDL's library search path, allowing libraries other than ``work`` to be used in simulation. (:pr:`2038`)
-- Tests skipped by default (created with `skip=True`) can again be run manually by setting the :external+cocotb15:envvar:`TESTCASE` variable. (:pr:`2045`)
+- Tests skipped by default (created with ``skip=True``) can again be run manually by setting the :external+cocotb15:envvar:`TESTCASE` variable. (:pr:`2045`)
 - In :external+cocotb15:ref:`Icarus Verilog <sim-icarus>`, generate blocks are now accessible directly via lookup without having to iterate over parent handle. (:pr:`2079`, :pr:`2143`)
 
     .. code-block:: python
@@ -1028,8 +1028,8 @@ Notable changes and bug fixes
 Deprecations
 ------------
 
-- The `bits` argument to ``cocotb.binary.BinaryValue``, which is now called `n_bits`.
-- The `logger` attribute of log objects like ``cocotb.log`` or ``some_coro.log``, which is now just an alias for ``self``.
+- The ``bits`` argument to ``cocotb.binary.BinaryValue``, which is now called ``n_bits``.
+- The ``logger`` attribute of log objects like ``cocotb.log`` or ``some_coro.log``, which is now just an alias for ``self``.
 - The ``cocotb.utils.get_python_integer_types`` function, which was intended to be private.
 
 Known issues

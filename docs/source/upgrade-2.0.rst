@@ -422,7 +422,7 @@ Change expected type of single indexes to :class:`.Logic` and slices to :class:`
 
     val = LogicArray(10, 4)
     assert isinstance(val[0], Logic)
-    assert isinstance(val[0:3], LogicArray)
+    assert isinstance(val[3:0], LogicArray)
 
 .. note::
     :class:`Logic` supports usage in conditional expressions (e.g. ``if val: ...``),
@@ -1224,7 +1224,7 @@ When waiting for a value change on a packed object:
     allowing you to use struct field names and array indexes rather than bit offsets.
 
 .. note::
-    Alternatively, you might be able to remove the Verilog `packed` specifier.
+    Alternatively, you might be able to remove the Verilog ``packed`` specifier.
 
 Rationale
 =========

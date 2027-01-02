@@ -1,0 +1,1 @@
+Slices of :class:`~cocotb.types.Array` and :class:`~cocotb.types.LogicArray` with a start or stop outside the array are now clamped to the bounds of the array, and slices which select no elements, such as those in the opposite direction of the array, are now null arrays. Previously, both raised :exc:`IndexError`.

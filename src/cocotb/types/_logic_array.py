@@ -820,18 +820,12 @@ class LogicArray(AbstractMutableArray[Logic]):
             idx = self._translate_index(item)
             return array[idx]
         elif isinstance(item, slice):
-            start = item.start if item.start is not None else self.left
-            stop = item.stop if item.stop is not None else self.right
             if item.step is not None:
                 raise IndexError("do not specify step")
-            start_i = self._translate_index(start)
-            stop_i = self._translate_index(stop)
-            if start_i > stop_i:
-                raise IndexError(
-                    f"slice [{start}:{stop}] direction does not match array direction [{self.left}:{self.right}]"
-                )
-            value = array[start_i : stop_i + 1]
-            range = Range(start, self.direction, stop)
+            range = self._clamped_range(item.start, item.stop)
+            start_i = self._translate_index(range.left) if range else 0
+            stop_i = start_i + len(range)
+            value = array[start_i:stop_i]
             return LogicArray(value=value, range=range)
         raise TypeError(f"indexes must be ints or slices, not {type(item).__name__}")
 
@@ -856,19 +850,14 @@ class LogicArray(AbstractMutableArray[Logic]):
             idx = self._translate_index(item)
             array[idx] = Logic(cast("LogicConstructibleT", value))
         elif isinstance(item, slice):
-            start = item.start if item.start is not None else self.left
-            stop = item.stop if item.stop is not None else self.right
             if item.step is not None:
                 raise IndexError("do not specify step")
-            start_i = self._translate_index(start)
-            stop_i = self._translate_index(stop)
-            if start_i > stop_i:
-                raise IndexError(
-                    f"slice [{start}:{stop}] direction does not match array direction [{self.left}:{self.right}]"
-                )
+            range = self._clamped_range(item.start, item.stop)
+            start_i = self._translate_index(range.left) if range else 0
+            stop_i = start_i + len(range)
             value = cast("str | int | Iterable[LogicConstructibleT]", value)
-            value_as_logics = LogicArray(value, stop_i - start_i + 1)
-            array[start_i : stop_i + 1] = value_as_logics
+            value_as_logics = LogicArray(value, range)
+            array[start_i:stop_i] = value_as_logics
         else:
             raise TypeError(
                 f"indexes must be ints or slices, not {type(item).__name__}"

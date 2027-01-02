@@ -9,7 +9,7 @@ and the other is by using a sampling profiler such as `py-spy <https://github.co
 ``cProfile`` tracing profiler
 =============================
 
-The built-in `cProfile` profiler is a tracing profiler that records every function call and its duration.
+The built-in ``cProfile`` profiler is a tracing profiler that records every function call and its duration.
 This is capable of a very high degree of accuracy, but it can also introduce significant execution overhead.
 Additionally, it is only capable of profiling Python code, so it will not capture time spent in cocotb's C++ code.
 

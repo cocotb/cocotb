@@ -222,7 +222,7 @@ Then follow the :doc:`first_steps` tutorial to get a simple test running.
    further_resources
 
 .. todo::
-   - merge `further_resources` into Contributing
+   - merge ``further_resources`` into Contributing
 
 .. toctree::
    :maxdepth: 1
