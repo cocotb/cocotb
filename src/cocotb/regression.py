@@ -36,7 +36,7 @@ from cocotb._decorators import Test, TestGenerator
 from cocotb._gpi_triggers import Timer
 from cocotb._test_factory import TestFactory
 from cocotb._test_manager import TestManager, TestSuccess
-from cocotb._utils import DocEnum, safe_divide
+from cocotb._utils import safe_divide
 from cocotb._xunit_reporter import Status, XUnitReporter
 from cocotb.logging import ANSI
 from cocotb.simtime import convert, get_sim_time
@@ -140,18 +140,14 @@ def _format_doc(docstring: str | None) -> str:
         return f"\n    {brief}"
 
 
-class RegressionMode(DocEnum):
+class RegressionMode(Enum):
     """The mode of the :class:`RegressionManager`."""
 
-    REGRESSION = (
-        auto(),
-        """Tests are run if included. Skipped tests are skipped, expected failures and errors are respected.""",
-    )
+    #: Tests are run if included. Skipped tests are skipped, expected failures and errors are respected.
+    REGRESSION = auto()
 
-    TESTCASE = (
-        auto(),
-        """Like :attr:`REGRESSION`, but skipped tests are *not* skipped if included.""",
-    )
+    #: Like :attr:`REGRESSION`, but skipped tests are *not* skipped if included.
+    TESTCASE = auto()
 
 
 class _TestOutcome(Enum):

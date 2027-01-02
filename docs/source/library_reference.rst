@@ -726,7 +726,7 @@ Simulator Objects
 
 .. autoclass:: SimHandleBase
 
-.. autoenum:: GPIDiscovery
+.. autoclass:: GPIDiscovery
 
 .. autoclass:: HierarchyObject
     :special-members: __len__, __iter__
@@ -854,6 +854,7 @@ Other Runtime Information
         :envvar:`PLUSARGS` is a deprecated alias and will be removed.
 
 .. autodata:: cocotb.top
+    :no-value:
 
 .. envvar:: COCOTB_TOPLEVEL
 
@@ -1121,7 +1122,7 @@ The Regression Manager
 
 .. autoclass:: Test
 
-.. autoenum:: RegressionMode
+.. autoclass:: RegressionMode
 
 .. autoclass:: RegressionManager
 

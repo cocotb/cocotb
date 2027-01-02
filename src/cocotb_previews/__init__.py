@@ -19,10 +19,6 @@ else:
             return self.value
 
 
-if sys.version_info >= (3, 11):
-    from typing import Self
-
-
 class Feature(StrEnum):
     """Preview features that can be enabled.
 
@@ -32,30 +28,21 @@ class Feature(StrEnum):
         Moved from ``cocotb.preview`` to ``cocotb_previews``.
     """
 
-    def __new__(cls, value: str, doc: str | None = None) -> Self:
-        # Inline DocStrEnum so we don't have a dependency cycle on cocotb
-        self = str.__new__(cls, value)
-        self._value_ = value
-        if doc is not None:
-            self.__doc__ = doc
-        return self
+    #: Use the ``XFAIL`` status in the terminal results summary and the
+    #: ``skipped`` XML element in the generated JUnit XML file for xfailed tests
+    XFAIL_IN_RESULTS = "xfail_in_results"
 
-    XFAIL_IN_RESULTS = (
-        "xfail_in_results",
-        "Use the ``XFAIL`` status in the terminal results summary and the ``skipped`` XML element in the generated JUnit XML file for xfailed tests",
-    )
-    STRICT_RESOLVE = (
-        "strict_resolve",
-        "`Logic.resolve()` and `LogicArray.resolve()` return `Bit` or 0/1-only `LogicArray`, respectively",
-    )
-    HANDLE_LEN_IS_SUBELEMENTS = (
-        "handle_len_is_subelements",
-        "Make ``len()`` on packed arrays return the number of elements in the outermost dimension instead of the number of bits.",
-    )
-    RUNNER_TEMP_BUILD_DIR = (
-        "runner_temp_build_dir",
-        "Use a randomly-named temporary build directory prefixed with `sim_build_` as the default build directory in the Python runner",
-    )
+    #: `Logic.resolve()` and `LogicArray.resolve()` return `Bit` or
+    #: 0/1-only `LogicArray`, respectively
+    STRICT_RESOLVE = "strict_resolve"
+
+    #: Make ``len()`` on packed arrays return the number of elements in the
+    #: outermost dimension instead of the number of bits.
+    HANDLE_LEN_IS_SUBELEMENTS = "handle_len_is_subelements"
+
+    #: Use a randomly-named temporary build directory prefixed with
+    #: `sim_build_` as the default build directory in the Python runner
+    RUNNER_TEMP_BUILD_DIR = "runner_temp_build_dir"
 
 
 _feature_strs = {feature.value for feature in Feature}
