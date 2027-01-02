@@ -330,8 +330,8 @@ GpiObjHdl *VhpiImpl::create_gpi_obj_from_handle(vhpiHandleT new_hdl,
     GpiObjHdl *new_obj = NULL;
 
     type = vhpi_get(vhpiKindP, new_hdl);
-    if (type == vhpiUndefined || type == 0) {
-        LOG_DEBUG("VHPI: Invalid handle kind (%d) for %s", type,
+    if (type == static_cast<vhpiIntT>(vhpiUndefined) || type == 0) {
+        LOG_DEBUG("VHPI: Invalid handle kind (%u) for %s", type,
                   fq_name.c_str());
         return NULL;
     }
