@@ -166,7 +166,7 @@ ENVS = [
     {
         "lang": "verilog",
         "sim": "verilator",
-        "sim-version": "v5.052",  # Latest release version.
+        "sim-version": "v5.054",  # Latest release version.
         "os": "ubuntu-22.04",
         "python-version": "3.10",
         "group": "ci-free",
@@ -211,7 +211,7 @@ ENVS = [
     {
         "lang": "verilog",
         "sim": "verilator",
-        "sim-version": "v5.052",
+        "sim-version": "v5.054",
         "os": "macos-15",
         "python-version": "3.9",
         "group": "ci-free",
@@ -382,6 +382,7 @@ verilator_versions = (
     "v5.046",
     "v5.048",
     "v5.050",
+    "v5.052",
 )
 for version in verilator_versions:
     ENVS += [
