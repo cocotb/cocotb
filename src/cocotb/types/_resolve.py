@@ -8,6 +8,7 @@ from functools import cache
 from random import Random
 from typing import Callable, Final, Literal, cast
 
+from cocotb_previews import Feature, _on_change, is_enabled
 from cocotb_tools import _env
 
 if sys.version_info >= (3, 10):
@@ -90,3 +91,44 @@ def _init() -> Callable[[str], str] | None:
 
 
 RESOLVE_X: Final = _init()
+
+
+# The resolvers below depend on the preview state. They are module globals that
+# _update_resolvers() sets each time a related preview changes, so that the hot
+# paths do one lookup and do not call is_enabled().
+
+READ_RESOLVER: Callable[[str], str] | None = None
+"""Resolver that handle reads apply, or ``None`` to keep the simulator value."""
+
+CONVERSION_RESOLVER: Callable[[str], str] | None = None
+"""Resolver that ``int()`` and ``bool()`` of Logic and LogicArray apply, or ``None``."""
+
+
+def _strict(resolver: Callable[[str], str]) -> Callable[[str], str]:
+    def resolve(value: str) -> str:
+        resolved = resolver(value)
+        if resolved.strip("01"):
+            raise ValueError(
+                f"{value!r} does not resolve to only 0 and 1 with COCOTB_RESOLVE_X"
+            )
+        return resolved
+
+    return resolve
+
+
+def _update_resolvers() -> None:
+    global READ_RESOLVER, CONVERSION_RESOLVER
+    if RESOLVE_X is None or not is_enabled(Feature.RESOLVE_X_ON_READ):
+        READ_RESOLVER = None
+        CONVERSION_RESOLVER = RESOLVE_X
+    else:
+        if is_enabled(Feature.STRICT_RESOLVE):
+            READ_RESOLVER = _strict(RESOLVE_X)
+        else:
+            READ_RESOLVER = RESOLVE_X
+        CONVERSION_RESOLVER = None
+
+
+_update_resolvers()
+_on_change(Feature.RESOLVE_X_ON_READ, _update_resolvers)
+_on_change(Feature.STRICT_RESOLVE, _update_resolvers)

@@ -140,3 +140,16 @@ def test_deprecated_cocotb_preview() -> None:
 
     with pytest.raises(AttributeError):
         _ = cocotb.preview.does_not_exist
+
+
+def test_on_change(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cocotb_previews, "_listeners", {})
+    calls: list[bool] = []
+    cocotb_previews._on_change(
+        Feature.XFAIL_IN_RESULTS,
+        lambda: calls.append(is_enabled(Feature.XFAIL_IN_RESULTS)),
+    )
+    enable(Feature.XFAIL_IN_RESULTS)
+    disable(Feature.XFAIL_IN_RESULTS)
+    enable(Feature.STRICT_RESOLVE)
+    assert calls == [True, False]

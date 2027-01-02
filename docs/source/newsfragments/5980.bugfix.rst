@@ -1,0 +1,1 @@
+Fixed ``int()`` of :class:`.Logic` values ``L`` and ``H`` raising :exc:`ValueError` when :envvar:`COCOTB_RESOLVE_X` is ``error``. They now convert to ``0`` and ``1``, the same as in :class:`.LogicArray`.
