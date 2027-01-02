@@ -90,16 +90,14 @@ class VpiCbHdl : public GpiCbHdlBase {
 
     /** Release the handle of a one-shot callback that has fired.
      *
-     * IEEE 1800-2023 37.2.2 lists no automatic release for a fired callback,
-     * so on a conforming simulator the handle stays valid (and allocated)
-     * until it is released. Icarus deletes the callback object as soon as it
-     * fires (vvp/vpi_callback.cc sync_cb::run_run), so releasing there is a
-     * use-after-free, and Questa's behavior changed between releases (see
-     * test_trigger_memory_leak). Only simulators known to keep the handle
-     * alive release it here.
+     * The lifetime of a fired callback handle is simulator-dependent.
+     * Icarus deletes the callback object after it fires
+     * (vvp/vpi_callback.cc sync_cb::run_run), and Questa's behavior changed
+     * between releases (see test_trigger_memory_leak). Release the handle
+     * only on simulators that keep it alive after firing.
      */
     void release_fired_handle() {
-#if defined(IUS) || defined(VCS) || defined(ALDEC)
+#if defined(IUS) || defined(VCS) || defined(ALDEC) || defined(VERILATOR)
         vpi_release_handle(get_handle<vpiHandle>());
 #endif
     }
