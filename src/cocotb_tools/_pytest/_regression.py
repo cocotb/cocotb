@@ -67,6 +67,27 @@ When = Literal["setup", "call", "teardown"]
 """Test phase."""
 
 
+class CocotbRunner(Collector):
+    """Dummy pytest node that represents a cocotb runner as the parent of cocotb tests.
+
+    It sits between the original parent of the test function (module or class) and the :class:`CocotbTest` items.
+    Its node identifier is the identifier of the cocotb runner,
+    so pytest builds the node identifiers of cocotb tests from it in the same way as for any other test,
+    regardless of how a pytest version stores them internally.
+    """
+
+    def collect(self) -> list[Item | Collector]:
+        """Return nothing, cocotb tests are attached to this node by the regression manager."""
+        return []
+
+
+class CocotbTest(Function):
+    """Pytest item representing a cocotb test collected from the HDL simulator.
+
+    Its parent is the :class:`CocotbRunner` node that identifies its cocotb runner.
+    """
+
+
 class SimFailure(BaseException):
     """A Test failure due to simulator failure. Used internally."""
 
@@ -145,6 +166,7 @@ class RegressionManager:
         self._sim_time_start: float = 0
         self._sim_time_unit: TimeUnit = "step"
         self._nodeid: str = nodeid
+        self._runners: dict[str, CocotbRunner] = {}
         self._reporter_address: str = reporter_address
         self._logging_plugin: LoggingPlugin | None = None
         self._logging_root_level: int = getLogger().level
@@ -313,6 +335,21 @@ class RegressionManager:
 
         return self._session.items[index] if index < len(self._session.items) else None
 
+    def _get_runner(self, parent: Collector | None) -> CocotbRunner:
+        """Get dummy parent node of cocotb tests with the node identifier of the cocotb runner."""
+        if not parent:
+            parent = self._session
+
+        nodeid: str = parent.nodeid
+        runner: CocotbRunner | None = self._runners.get(nodeid)
+
+        if not runner:
+            self._runners[nodeid] = runner = CocotbRunner.from_parent(
+                parent, name=self._nodeid.rpartition("::")[2], nodeid=self._nodeid
+            )
+
+        return runner
+
     def _collect(self, item: Item | Collector) -> Item | Collector | None:
         if (
             not isinstance(item, Function)
@@ -347,21 +384,29 @@ class RegressionManager:
             ):
                 _make_fixture_as_cocotb_top(info, info.argnames[0])
 
-        nodeid: str = self._nodeid
         module: Module | None = item.getparent(Module)
-
-        item.extra_keyword_matches.update(self._keywords)
+        keywords: set[str] = set(self._keywords)
+        name: str = item.name
+        originalname: str = item.originalname
 
         if module:
             test_module: str = module.getmodpath(includemodule=True)
-            item.extra_keyword_matches.update(
-                (test_module, f"{test_module}.{item.name}")
-            )
-            nodeid += "::" + test_module
+            keywords.update((test_module, f"{test_module}.{name}"))
+            name = f"{test_module}.{name}"
+            originalname = f"{test_module}.{originalname}"
 
-        nodeid += f".{item.name}"
+        callspec = getattr(item, "callspec", None)
 
-        item._nodeid = nodeid
+        item = CocotbTest.from_parent(
+            parent=self._get_runner(item.parent),
+            name=name,
+            callspec=callspec,
+            callobj=item.obj,
+            fixtureinfo=item._fixtureinfo,
+            keywords={callspec.id: True} if callspec else None,
+            originalname=originalname,
+        )
+        item.extra_keyword_matches.update(keywords)
         item.add_marker("cocotb")
 
         return item
