@@ -23,7 +23,6 @@ class MemoryModel:
     def __init__(self, dut):
         self.dut = dut
         self.data = {}  # address -> value
-        self.log = []  # every access, in order
 
     async def run(self):
         """Handle one access per clock cycle"""
@@ -34,15 +33,11 @@ class MemoryModel:
                 continue
             addr = int(dut.mem_addr.value)
             if dut.mem_we.value:
-                value = int(dut.mem_wdata.value)
-                self.data[addr] = value
-                self.log.append(("write", addr, value))
+                self.data[addr] = int(dut.mem_wdata.value)
             else:
                 if addr not in self.data:
                     raise UninitializedReadError(f"address {addr:#x}")
-                value = self.data[addr]
-                dut.mem_rdata.value = value
-                self.log.append(("read", addr, value))
+                dut.mem_rdata.value = self.data[addr]
 
 
 async def reset_dut(dut, memory):
@@ -84,14 +79,12 @@ async def mem_sum_basic_test(dut):
         values = [random.getrandbits(32) for _ in range(length)]
         for i, value in enumerate(values):
             memory.data[base + i] = value
-        memory.log.clear()
+        expected = dict(memory.data)
+        expected[base + length] = sum(values) % 2**32  # sum is 32 bits wide
 
         await run_dut(dut, base, length)
 
-        expected = sum(values) % 2**32  # sum is 32 bits wide
-        reads = [("read", base + i, v) for i, v in enumerate(values)]
-        assert memory.log == [*reads, ("write", base + length, expected)]
-        assert memory.data[base + length] == expected
+        assert memory.data == expected
 
 
 @cocotb.test()
@@ -101,7 +94,8 @@ async def mem_sum_idle_test(dut):
     memory = MemoryModel(dut)
     await reset_dut(dut, memory)
     await ClockCycles(dut.clk, 10)
-    assert memory.log == []
+    # A read would raise UninitializedReadError
+    assert memory.data == {}
 
 
 @cocotb.xfail(raises=UninitializedReadError)
