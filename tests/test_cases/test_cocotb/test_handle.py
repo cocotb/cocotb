@@ -18,15 +18,18 @@ import pytest
 import cocotb
 import cocotb.clock
 import cocotb.triggers
-from cocotb.handle import Immediate, StringObject
+from cocotb.handle import Immediate, RealObject, StringObject
 from cocotb.triggers import FallingEdge, Timer, ValueChange
 from cocotb.types import Logic, LogicArray
-from cocotb_tools.sim_versions import RivieraVersion
+from cocotb_tools.sim_versions import GhdlVersion, RivieraVersion
 
 SIM_NAME = cocotb.SIM_NAME.lower()
 LANGUAGE = os.environ["TOPLEVEL_LANG"].lower().strip()
 SIM_VERSION = cocotb.SIM_VERSION
 
+ghdl_exposes_real_ports = SIM_NAME.startswith("ghdl") and GhdlVersion(
+    SIM_VERSION
+) >= GhdlVersion("6.1.0")
 riviera_before_2025_04 = SIM_NAME.startswith("riviera") and RivieraVersion(
     SIM_VERSION
 ) < RivieraVersion("2025.04")
@@ -126,8 +129,8 @@ async def test_delayed_assignment_still_errors(dut):
 )
 @cocotb.xfail(
     SIM_NAME.startswith("ghdl"),
-    raises=AttributeError,
-    reason="GHDL unable to find real signals (gh-2589)",
+    raises=AssertionError if ghdl_exposes_real_ports else AttributeError,
+    reason="GHDL does not expose real ports as real handles (gh-2589)",
 )
 @cocotb.test
 async def test_real_assign_double(dut):
@@ -140,6 +143,7 @@ async def test_real_assign_double(dut):
     timer_shortest = Timer(1, "step")
     await timer_shortest
     log.info("Setting the value %g", val)
+    assert isinstance(dut.stream_in_real, RealObject)
     dut.stream_in_real.value = val
     await timer_shortest
     await timer_shortest  # FIXME: Workaround for VHPI scheduling - needs investigation
@@ -155,8 +159,8 @@ async def test_real_assign_double(dut):
 )
 @cocotb.xfail(
     SIM_NAME.startswith("ghdl"),
-    raises=AttributeError,
-    reason="GHDL unable to find real signals (gh-2589)",
+    raises=AssertionError if ghdl_exposes_real_ports else AttributeError,
+    reason="GHDL does not expose real ports as real handles (gh-2589)",
 )
 @cocotb.test
 async def test_real_assign_int(dut):
@@ -168,6 +172,7 @@ async def test_real_assign_int(dut):
     timer_shortest = Timer(1, "step")
     await timer_shortest
     log.info("Setting the value %i", val)
+    assert isinstance(dut.stream_in_real, RealObject)
     dut.stream_in_real.value = val
     await timer_shortest
     await timer_shortest  # FIXME: Workaround for VHPI scheduling - needs investigation

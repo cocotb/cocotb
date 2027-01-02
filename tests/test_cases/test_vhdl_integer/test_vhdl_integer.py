@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import cocotb
 from cocotb.triggers import gather
-from cocotb_tools.sim_versions import NvcVersion
+from cocotb_tools.sim_versions import GhdlVersion, NvcVersion
 
 SIM_NAME = cocotb.SIM_NAME.lower()
 
@@ -29,7 +29,8 @@ async def vhdl_integer_valuechange(dut) -> None:
 
 
 @cocotb.xfail(
-    SIM_NAME.startswith("ghdl"),
+    SIM_NAME.startswith("ghdl")
+    and GhdlVersion(cocotb.SIM_VERSION) < GhdlVersion("6.1.0"),
     raises=AttributeError,
     reason="GHDL is unable to access record signals (gh-2591)",
 )
@@ -40,8 +41,8 @@ async def vhdl_integer_valuechange(dut) -> None:
 )
 @cocotb.test(timeout_time=15, timeout_unit="ns")
 async def vhdl_record_integer_valuechange(dut) -> None:
-    a_val = dut.s_ints.a.value
-    b_val = dut.s_ints.b.value
+    a_val = int(dut.s_ints.a.value)
+    b_val = int(dut.s_ints.b.value)
 
     await gather(
         wait_value_change(dut.s_ints.a, a_val + 1),

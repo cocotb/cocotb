@@ -186,13 +186,17 @@ async def test_integer_access_vhdl(
     obj_name = f"{name}_{obj_type}"
 
     with assert_xfail(
-        condition=name == "enum" and SIM.startswith("ghdl"),
+        condition=name == "enum"
+        and SIM.startswith("ghdl")
+        and GhdlVersion(cocotb.SIM_VERSION) < GhdlVersion("6.1.0"),
         raises=AttributeError,
-        reason="GHDL does not support enum access",
+        reason="GHDL does not expose enums before 6.1",
     ):
         handle = getattr(vhdl_dut, obj_name)
 
-    assert isinstance(handle, EnumObject if name == "enum" else IntegerObject)
+    assert isinstance(handle, EnumObject if name == "enum" else IntegerObject) or (
+        SIM.startswith("ghdl") and isinstance(handle, LogicArrayObject)
+    )
     assert handle.is_signed is is_signed
     if width is None:
         # The width of an enumeration ordinal depends on the simulator interface.

@@ -131,8 +131,8 @@ ENVS = [
     {
         "lang": "vhdl",
         "sim": "ghdl",
-        "sim-version": "v5.1.1",  # The latest release version.
-        "os": "ubuntu-22.04",
+        "sim-version": "6.1.0",  # The latest release version.
+        "os": "ubuntu-24.04",
         "python-version": "3.9",
         "group": "ci-free",
     },
@@ -347,14 +347,18 @@ ENVS = [
     },
 ]
 
-ghdl_versions = ("v3.0.0", "v4.1.0")
-for version in ghdl_versions:
+ghdl_versions = (
+    ("v3.0.0", "ubuntu-22.04"),
+    ("v4.1.0", "ubuntu-22.04"),
+    ("5.1.1", "ubuntu-24.04"),
+)
+for version, os in ghdl_versions:
     ENVS += [
         {
             "lang": "vhdl",
             "sim": "ghdl",
             "sim-version": version,
-            "os": "ubuntu-22.04",
+            "os": os,
             "python-version": "3.9",
             "group": "extended",
         },
