@@ -28,7 +28,7 @@ from cocotb._test_manager import (  # noqa: E402
     start,
     start_soon,
 )
-from cocotb.handle import SimHandleBase, _FakeSimHandle  # noqa: E402
+from cocotb.handle import HierarchyObject, SimHandleBase, _FakeSimHandle  # noqa: E402
 
 from ._version import __version__ as _version  # noqa: E402
 
@@ -94,13 +94,38 @@ plusargs: dict[str, bool | str] = {}
 See :envvar:`COCOTB_PLUSARGS` for details.
 """
 
-packages: SimpleNamespace = SimpleNamespace()
-"""A :class:`python:types.SimpleNamespace` of package handles.
 
-This will be populated with handles at test time if packages can be discovered
-via the GPI.
+class _PackageNamespace(SimpleNamespace):
+    def __getitem__(self, name: str, /) -> HierarchyObject:
+        return vars(self)[name]
+
+
+packages = _PackageNamespace()
+"""A namespace of package handles, accessible dot syntax or bracket syntax.
+
+This will be populated with handles at test time.
+
+.. code-block:: python
+
+   # Dot syntax
+   cocotb.packages.my_pkg.some_parameter.value
+
+   # Bracket syntax
+   cocotb.packages["my_lib.my_pkg"].some_parameter.value
+
+Simulators that support VHDL package discovery through VHPI expose package handles under library-qualified keys
+(e.g. ``my_lib.my_pkg``).
+Use bracket syntax with the library and package name as one key,
+for example ``cocotb.packages["my_lib.my_pkg"]``.
+Use ``vars(cocotb.packages)`` to see the names and spelling reported by the simulator.
 
 .. versionadded:: 2.0
+
+.. versionadded:: 2.2
+    Added support for library-qualified package keys and bracket access syntax.
+
+.. versionadded:: 2.2
+    Added support for VHDL package discovery through VHPI.
 """
 
 SIM_NAME: str = ""

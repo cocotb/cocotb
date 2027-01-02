@@ -56,6 +56,8 @@ decltype(VhpiIterator::iterate_over) VhpiIterator::iterate_over = [] {
         {vhpiIfGenerateK, gen_options},
         {vhpiBlockStmtK, gen_options},
 
+        {vhpiPackInstK, {vhpiConstDecls, vhpiVarDecls}},
+
         {vhpiConstDeclK,
          {
              vhpiAttrSpecs,
@@ -318,4 +320,52 @@ GpiIterator::Status VhpiIterator::next_handle(std::string &name,
         if (owns_handle) vhpi_release_handle(obj);
         return GpiIterator::NOT_NATIVE;
     }
+}
+
+VhpiPackageIterator::VhpiPackageIterator(GpiImplInterface *impl)
+    : GpiIterator(impl, nullptr),
+      m_iterator(vhpi_iterator(vhpiPackInsts, nullptr)) {
+    if (!m_iterator) {
+        LOG_WARN("vhpi_iterator returned NULL for type vhpiPackInsts");
+    }
+}
+
+VhpiPackageIterator::~VhpiPackageIterator() {
+    if (m_iterator) vhpi_release_handle(m_iterator);
+}
+
+GpiIterator::Status VhpiPackageIterator::next_handle(std::string &,
+                                                     GpiObjHdl **hdl, void **) {
+    if (!m_iterator) return GpiIterator::END;
+
+    vhpiHandleT obj = vhpi_scan(m_iterator);
+    if (!obj) {
+        m_iterator = nullptr;
+        return GpiIterator::END;
+    }
+
+    const char *full_name = vhpi_get_str(vhpiFullCaseNameP, obj);
+    if (!full_name) {
+        vhpi_release_handle(obj);
+        return GpiIterator::NATIVE_NO_NAME;
+    }
+
+    // VHPI uses @library:package. Older NVC versions use a dot separator.
+    std::string fq_name = full_name;
+    std::string name = fq_name.starts_with('@') ? fq_name.substr(1) : fq_name;
+    std::size_t separator = name.find_first_of(":.");
+    if (separator == std::string::npos || separator == 0 ||
+        separator + 1 == name.size()) {
+        LOG_WARN("VHPI: Unable to determine library for package '%s'",
+                 full_name);
+        vhpi_release_handle(obj);
+        return GpiIterator::NATIVE_NO_NAME;
+    }
+    name[separator] = '.';
+    auto *new_obj = new VhpiObjHdl(m_impl, obj, GPI_PACKAGE);
+    new_obj->initialise(name, fq_name);
+    *hdl = new_obj;
+
+    LOG_DEBUG("VHPI: package found '%s' = '%s'", name.c_str(), fq_name.c_str());
+    return GpiIterator::NATIVE;
 }
